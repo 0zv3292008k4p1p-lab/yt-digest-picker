@@ -119,9 +119,7 @@
     border-color: var(--accent);
     box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.16);
   }
-  .card.risky {
-    border-color: #fbbf24;
-  }
+  .card.risky { border-color: #fbbf24; }
   .badge-num {
     position: absolute;
     top: 8px;
@@ -191,6 +189,7 @@
     font-size: 13px;
     padding: 36px 12px;
   }
+
   .bottom-wrap {
     position: fixed;
     left: 0;
@@ -364,7 +363,7 @@
         const raw = await res.text();
         if (!res.ok) throw new Error(`HTTP ${res.status}: ${raw.slice(0, 200)}`);
         const data = JSON.parse(raw);
-        if (data.error) throw new Error(data.message || data.error);
+        if (data.error || data.ok === false) throw new Error(data.message || data.error);
 
         poolVideos = Array.isArray(data.videos) ? data.videos : [];
         metaEl.textContent = `${data.date || ""} · 全${poolVideos.length}件`;
@@ -442,7 +441,10 @@
         const json = JSON.parse(raw);
         if (!json || !Array.isArray(json.videos)) return [];
         const chosenIds = new Set(chosen.map(v => v.videoId));
-        return json.videos.filter(v => chosenIds.has(v.videoId) && v.sourceMode === "fallback_description");
+        return json.videos.filter(v =>
+          chosenIds.has(v.videoId) &&
+          (v.sourceMode === "fallback_description" || v.descriptionOnly === true)
+        );
       } catch (_) {
         return [];
       }
@@ -506,13 +508,14 @@
           const saved = json.savedCount ?? chosen.length;
           const sec = ((Date.now() - startedAt) / 1000).toFixed(1);
           const fallbacks = await checkSavedFallbackModes(chosen);
+          const fbCount = Math.max(Number(json.fallbackCount || 0), fallbacks.length);
 
-          if (fallbacks.length > 0) {
+          if (fbCount > 0) {
             const fbTitles = fallbacks.map(v => `・${v.title || v.videoId}`).join("\n");
             showResult(
               "warn",
-              `保存完了（${saved}本中 ${fallbacks.length}本が概要欄ベース）`,
-              `本編の直接取得ができなかった動画があります:\n${fbTitles}`,
+              `保存完了（${saved}本中 ${fbCount}本が概要欄ベース）`,
+              fbTitles ? `本編の直接取得ができなかった動画:\n${fbTitles}` : "要約ウィジェットを更新して確認してください。",
               100
             );
           } else {
