@@ -161,6 +161,7 @@
     position: absolute;
     top: 8px;
     left: 8px;
+    z-index: 2;
     width: 24px;
     height: 24px;
     border-radius: 999px;
@@ -178,6 +179,7 @@
     position: absolute;
     top: 8px;
     left: 8px;
+    z-index: 2;
     background: rgba(3, 105, 161, 0.92);
     color: #fff;
     font-size: 10px;
@@ -190,6 +192,7 @@
     position: absolute;
     top: 8px;
     right: 8px;
+    z-index: 2;
     background: rgba(146, 64, 14, 0.92);
     color: #fff;
     font-size: 10px;
@@ -197,13 +200,33 @@
     padding: 3px 7px;
     border-radius: 999px;
   }
-  .thumb {
+  .thumb-wrap {
+    position: relative;
     width: 100%;
     aspect-ratio: 16 / 9;
+    background: #e2e8f0;
+  }
+  .thumb {
+    width: 100%;
+    height: 100%;
     object-fit: cover;
     display: block;
     background: #e2e8f0;
     cursor: pointer;
+  }
+  .duration-tag {
+    position: absolute;
+    right: 6px;
+    bottom: 6px;
+    z-index: 2;
+    background: rgba(15, 23, 42, 0.85);
+    color: #fff;
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 6px;
+    font-variant-numeric: tabular-nums;
+    pointer-events: none;
   }
   .body { padding: 8px 9px 10px; flex: 1; display: flex; flex-direction: column; }
   .genre {
@@ -616,7 +639,10 @@
           <div class="badge-num">${isSelected ? idx + 1 : ""}</div>
           ${stocked ? `<div class="stock-tag">ストック中</div>` : ""}
           ${risky ? `<div class="risk-tag">概要欄注意</div>` : ""}
-          <img class="thumb" src="${escapeText(v.thumbnail)}" alt="" loading="lazy" />
+          <div class="thumb-wrap">
+            <img class="thumb" src="${escapeText(v.thumbnail)}" alt="" loading="lazy" />
+            ${v.durationLabel ? `<span class="duration-tag">${escapeText(v.durationLabel)}</span>` : ""}
+          </div>
           <div class="body">
             <span class="genre">${escapeText(v.genre || "教養")}</span>
             <div class="title">${escapeText(v.title)}</div>
@@ -686,11 +712,12 @@
       warningVideos.forEach(v => {
         if (!reviewDecisions[v.videoId]) reviewDecisions[v.videoId] = "keep";
         const cur = reviewDecisions[v.videoId];
+        const durPart = v.durationLabel ? ` · ${escapeText(v.durationLabel)}` : "";
         const row = document.createElement("div");
         row.className = "row-card";
         row.innerHTML = `
           <div class="row-title">${escapeText(v.title || v.videoId)}</div>
-          <div class="row-meta">${Number(v.daysElapsed || 0)}日経過 · ${escapeText(v.genre || "教養")}</div>
+          <div class="row-meta">${Number(v.daysElapsed || 0)}日経過 · ${escapeText(v.genre || "教養")}${durPart}</div>
           <div class="row-actions">
             <button type="button" class="keep ${cur === "keep" ? "active" : ""}">残す（7日延長）</button>
             <button type="button" class="del ${cur === "delete" ? "active" : ""}">削除</button>
@@ -709,11 +736,12 @@
         return;
       }
       retryQueue.forEach(v => {
+        const durPart = v.durationLabel ? ` · ${escapeText(v.durationLabel)}` : "";
         const row = document.createElement("div");
         row.className = "row-card";
         row.innerHTML = `
           <div class="row-title">${escapeText(v.title || v.videoId)}</div>
-          <div class="row-meta">再試行 ${Number(v.retryCount || 0)}回 · ${escapeText(v.genre || "教養")}</div>
+          <div class="row-meta">再試行 ${Number(v.retryCount || 0)}回 · ${escapeText(v.genre || "教養")}${durPart}</div>
           <div class="row-actions">
             <button type="button" class="one-retry">この1本を再試行</button>
           </div>
