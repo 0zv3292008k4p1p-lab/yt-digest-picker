@@ -240,6 +240,10 @@
     margin-bottom: 5px;
     align-self: flex-start;
   }
+  .genre.fav {
+    background: #fef3c7;
+    color: #92400e;
+  }
   .title {
     font-size: 12.5px;
     font-weight: 700;
@@ -250,13 +254,34 @@
     overflow: hidden;
     cursor: pointer;
   }
+  .ch-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+    margin-top: 4px;
+  }
   .ch {
     font-size: 11px;
     color: var(--muted);
-    margin-top: 4px;
+    margin-top: 0;
+    flex: 1;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+  }
+  .fav-ch-btn {
+    border: none;
+    background: transparent;
+    color: #94a3b8;
+    font-size: 15px;
+    line-height: 1;
+    padding: 2px 4px;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .fav-ch-btn.active {
+    color: #f59e0b;
   }
   .stock-btn {
     margin-top: 8px;
@@ -397,6 +422,7 @@
       <div class="meta" id="meta">候補プールを読み込み中...</div>
     </div>
     <div class="header-actions">
+      <button class="sub-btn" id="favOpenBtn" type="button">★ (0)</button>
       <button class="sub-btn" id="retryOpenBtn" type="button">再試行 (0)</button>
       <button class="sub-btn" id="reloadBtn" type="button">再読込</button>
     </div>
@@ -427,6 +453,18 @@
     <div class="bar">
       <div class="count" id="count">0 / 3 選択中</div>
       <button class="submit-btn" id="submitBtn" type="button" disabled>要約を作成</button>
+    </div>
+  </div>
+
+  <!-- お気に入りチャンネル管理モーダル -->
+  <div class="modal-backdrop" id="favModal">
+    <div class="modal">
+      <h2>お気に入りチャンネル管理</h2>
+      <div class="modal-sub">登録したチャンネルの動画が次回の候補プールに優先的に入ります（最大100件）。</div>
+      <div id="favChannelList"></div>
+      <div class="modal-footer">
+        <button id="favCloseBtn" type="button" style="background:#e2e8f0;color:#0f172a;">閉じる</button>
+      </div>
     </div>
   </div>
 
@@ -467,6 +505,7 @@
     let warningVideos = [];
     const reviewDecisions = {};
     let retryQueue = [];
+    let favChannels = [];
     let isSubmitting = false;
     let gaugeTimer = null;
     let currentPct = 0;
@@ -478,6 +517,9 @@
     const submitBtn = document.getElementById("submitBtn");
     const reloadBtn = document.getElementById("reloadBtn");
     const retryOpenBtn = document.getElementById("retryOpenBtn");
+    const favOpenBtn = document.getElementById("favOpenBtn");
+    const favModal = document.getElementById("favModal");
+    const favChannelList = document.getElementById("favChannelList");
     const stockWarnStrip = document.getElementById("stockWarnStrip");
     const stockWarnText = document.getElementById("stockWarnText");
     const stockReviewOpenBtn = document.getElementById("stockReviewOpenBtn");
@@ -500,6 +542,13 @@
       if (v.sourceMode === "fallback_description" || v.descriptionOnly === true) return true;
       if (v.hasTranscript === false || v.transcriptAvailable === false) return true;
       return false;
+    }
+
+    function isFavChannel(channelId, channelTitle) {
+      return favChannels.some(c =>
+        (channelId && c.channelId === channelId) ||
+        (!channelId && c.channelTitle === channelTitle)
+      );
     }
 
     function setGauge(pct) {
@@ -544,6 +593,7 @@
       const d = dateStr || metaEl.dataset.date || "";
       if (dateStr) metaEl.dataset.date = dateStr;
       metaEl.textContent = `${d} · 全${poolVideos.length}件 · ストック${stockIds.size}件`;
+      favOpenBtn.textContent = `★ (${favChannels.length})`;
       retryOpenBtn.textContent = `再試行 (${retryQueue.length})`;
       retryOpenBtn.className = "sub-btn" + (retryQueue.length > 0 ? " alert" : "");
 
@@ -578,17 +628,20 @@
 
     async function loadStockAndRetryMeta() {
       try {
-        const [stockRes, retryRes] = await Promise.all([
+        const [stockRes, retryRes, favRes] = await Promise.all([
           fetch(`${GAS_URL}?view=stock`, { cache: "no-store" }),
-          fetch(`${GAS_URL}?view=retry`, { cache: "no-store" })
+          fetch(`${GAS_URL}?view=retry`, { cache: "no-store" }),
+          fetch(`${GAS_URL}?view=channels`, { cache: "no-store" })
         ]);
         const stockJson = JSON.parse(await stockRes.text());
         const retryJson = JSON.parse(await retryRes.text());
+        const favJson = JSON.parse(await favRes.text());
 
         stockIds.clear();
         (stockJson.videos || []).forEach(v => { if (v && v.videoId) stockIds.add(v.videoId); });
         warningVideos = Array.isArray(stockJson.warningVideos) ? stockJson.warningVideos : [];
         retryQueue = Array.isArray(retryJson.videos) ? retryJson.videos : [];
+        favChannels = Array.isArray(favJson.channels) ? favJson.channels : [];
         updateMetaAndBadges();
       } catch (_) {}
     }
@@ -632,6 +685,7 @@
         const isSelected = idx !== -1;
         const risky = isLikelyFallbackCandidate(v);
         const stocked = stockIds.has(v.videoId);
+        const favActive = isFavChannel(v.channelId, v.channelTitle);
 
         const card = document.createElement("div");
         card.className = "card" + (isSelected ? " selected" : "") + (risky ? " risky" : "");
@@ -644,9 +698,12 @@
             ${v.durationLabel ? `<span class="duration-tag">${escapeText(v.durationLabel)}</span>` : ""}
           </div>
           <div class="body">
-            <span class="genre">${escapeText(v.genre || "教養")}</span>
+            <span class="genre ${v.isFavoriteChannel || favActive ? "fav" : ""}">${escapeText(v.genre || "教養")}</span>
             <div class="title">${escapeText(v.title)}</div>
-            <div class="ch">${escapeText(v.channelTitle || "")}</div>
+            <div class="ch-row">
+              <div class="ch">${escapeText(v.channelTitle || "")}</div>
+              <button type="button" class="fav-ch-btn ${favActive ? "active" : ""}" title="お気に入りチャンネル">${favActive ? "★" : "☆"}</button>
+            </div>
             <button type="button" class="stock-btn ${stocked ? "stocked" : ""}">${stocked ? "ストック済み" : "+ ストック"}</button>
           </div>
         `;
@@ -679,6 +736,26 @@
         card.querySelector(".thumb").addEventListener("click", toggleSelect);
         card.querySelector(".title").addEventListener("click", toggleSelect);
 
+        const favBtn = card.querySelector(".fav-ch-btn");
+        favBtn.addEventListener("click", async (ev) => {
+          ev.stopPropagation();
+          if (isSubmitting) return;
+          const active = isFavChannel(v.channelId, v.channelTitle);
+          favBtn.disabled = true;
+          try {
+            const json = active
+              ? await postGas({ action: "channel_remove", channelId: v.channelId, channelTitle: v.channelTitle }, 20000)
+              : await postGas({ action: "channel_add", channel: { channelId: v.channelId, channelTitle: v.channelTitle } }, 20000);
+            if (!json.ok) throw new Error(json.message || "更新に失敗しました。");
+            favChannels = Array.isArray(json.channels) ? json.channels : [];
+            updateMetaAndBadges();
+            renderGrid();
+          } catch (err) {
+            showResult("err", "チャンネル更新エラー", err && err.message ? err.message : String(err), 100);
+            favBtn.disabled = false;
+          }
+        });
+
         const stockBtn = card.querySelector(".stock-btn");
         stockBtn.addEventListener("click", async (ev) => {
           ev.stopPropagation();
@@ -705,6 +782,39 @@
     function updateBar() {
       countEl.textContent = `${selectedOrder.length} / ${MAX_SELECT} 選択中`;
       submitBtn.disabled = isSubmitting || selectedOrder.length === 0;
+    }
+
+    function renderFavModal() {
+      favChannelList.innerHTML = "";
+      if (favChannels.length === 0) {
+        favChannelList.innerHTML = `<div class="row-meta">登録済みチャンネルはありません。動画カードの「☆」を押して追加できます。</div>`;
+        return;
+      }
+      favChannels.forEach(c => {
+        const row = document.createElement("div");
+        row.className = "row-card";
+        row.style.display = "flex";
+        row.style.alignItems = "center";
+        row.style.justifyContent = "space-between";
+        row.style.gap = "8px";
+        row.innerHTML = `
+          <div class="row-title" style="flex:1;">${escapeText(c.channelTitle || c.channelId)}</div>
+          <button type="button" class="sub-btn" style="color:#b91c1c;border-color:#fca5a5;">解除</button>
+        `;
+        row.querySelector("button").onclick = async () => {
+          try {
+            const json = await postGas({ action: "channel_remove", channelId: c.channelId, channelTitle: c.channelTitle }, 20000);
+            if (!json.ok) throw new Error(json.message || "解除に失敗しました。");
+            favChannels = Array.isArray(json.channels) ? json.channels : [];
+            updateMetaAndBadges();
+            renderFavModal();
+            renderGrid();
+          } catch (err) {
+            showResult("err", "チャンネル解除エラー", err && err.message ? err.message : String(err), 100);
+          }
+        };
+        favChannelList.appendChild(row);
+      });
     }
 
     function renderStockModal() {
@@ -778,6 +888,12 @@
         updateBar();
       }
     }
+
+    favOpenBtn.addEventListener("click", () => {
+      renderFavModal();
+      favModal.classList.add("open");
+    });
+    document.getElementById("favCloseBtn").addEventListener("click", () => favModal.classList.remove("open"));
 
     stockReviewOpenBtn.addEventListener("click", () => {
       renderStockModal();
