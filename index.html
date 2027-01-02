@@ -508,17 +508,17 @@
   <div class="modal-backdrop" id="favModal">
     <div class="modal">
       <h2>お気に入りチャンネル管理</h2>
-      <div class="modal-sub">登録済みチャンネルの絞り込み・優先設定のほか、YouTubeから新しいチャンネルを検索して追加できます（最大100件）。</div>
-      <input class="search-input" id="favSearchInput" type="search" placeholder="チャンネル名・IDで検索..." />
+           <div class="modal-sub">登録済み絞り込みのほか、チャンネル名・@ハンドル・URL・UC...IDから追加できます（最大100件）。</div>
+      <input class="search-input" id="favSearchInput" type="search" placeholder="チャンネル名 / @handle / URL / UC..." />
       <div style="display:flex;gap:6px;margin-bottom:8px;">
-        <button type="button" class="sub-btn" id="ytChannelSearchBtn" style="flex:1;background:#2563eb;color:#fff;border-color:#2563eb;">YouTubeで新規検索</button>
+        <button type="button" class="sub-btn" id="ytChannelSearchBtn" style="flex:1;background:#2563eb;color:#fff;border-color:#2563eb;">YouTubeで検索 / 追加</button>
       </div>
       <div class="pinned-bar" id="pinnedBar">
         <span id="pinnedBarText"></span>
         <button type="button" id="pinnedClearBtn">優先解除</button>
       </div>
       <div id="ytSearchSection" style="display:none;">
-        <div class="section-label">YouTube検索結果</div>
+        <div class="section-label" id="ytSearchLabel">YouTube検索結果</div>
         <div id="ytSearchResults"></div>
       </div>
       <div class="section-label">登録済みお気に入り</div>
@@ -567,7 +567,8 @@
     const reviewDecisions = {};
     let retryQueue = [];
     let favChannels = [];
-    let ytSearchResultsList = [];
+   let ytSearchResultsList = [];
+    let ytSearchMode = "search";
     let pinnedChannel = null;
     let isSubmitting = false;
     let gaugeTimer = null;
@@ -585,6 +586,7 @@
     const favSearchInput = document.getElementById("favSearchInput");
     const ytChannelSearchBtn = document.getElementById("ytChannelSearchBtn");
     const ytSearchSection = document.getElementById("ytSearchSection");
+    const ytSearchLabel = document.getElementById("ytSearchLabel");
     const ytSearchResults = document.getElementById("ytSearchResults");
     const pinnedBar = document.getElementById("pinnedBar");
     const pinnedBarText = document.getElementById("pinnedBarText");
@@ -879,7 +881,8 @@
       renderFavModal();
     }
 
-    function renderYtSearchResults() {
+        function renderYtSearchResults() {
+      ytSearchLabel.textContent = ytSearchMode === "direct" ? "直接指定チャンネル" : "YouTube検索結果";
       ytSearchResults.innerHTML = "";
       if (!Array.isArray(ytSearchResultsList) || ytSearchResultsList.length === 0) {
         ytSearchResults.innerHTML = `<div class="row-meta">該当するチャンネルが見つかりませんでした。</div>`;
@@ -959,7 +962,7 @@
       }
 
       if (favChannels.length === 0) {
-        favChannelList.innerHTML = `<div class="row-meta">登録済みチャンネルはありません。上の検索欄からYouTube検索して追加できます。</div>`;
+      favChannelList.innerHTML = `<div class="row-meta">登録済みチャンネルはありません。上の検索欄からYouTube検索または@ハンドルで追加できます。</div>`;
         return;
       }
 
@@ -1018,31 +1021,31 @@
       });
     }
 
-    ytChannelSearchBtn.addEventListener("click", async () => {
+        ytChannelSearchBtn.addEventListener("click", async () => {
       const q = String(favSearchInput.value || "").trim();
       ytSearchSection.style.display = "block";
       if (!q) {
-        ytSearchResults.innerHTML = `<div class="row-meta">検索したいチャンネル名を入力してください。</div>`;
+        ytSearchResults.innerHTML = `<div class="row-meta">チャンネル名、@ハンドル、URL、またはUC...IDを入力してください。</div>`;
         return;
       }
-      ytChannelSearchBtn.disabled = true;
+            ytChannelSearchBtn.disabled = true;
       ytChannelSearchBtn.textContent = "検索中...";
-      ytSearchResults.innerHTML = `<div class="row-meta">YouTubeを検索中...</div>`;
+      ytSearchResults.innerHTML = `<div class="row-meta">YouTubeを確認中...</div>`;
       try {
         const res = await fetch(`${GAS_URL}?view=search_channels&q=${encodeURIComponent(q)}`, { cache: "no-store" });
         const raw = await res.text();
         const json = JSON.parse(raw);
         if (!res.ok || json.ok === false) throw new Error(json.message || `HTTP ${res.status}`);
+        ytSearchMode = json.mode || "search";
         ytSearchResultsList = Array.isArray(json.channels) ? json.channels : [];
         renderYtSearchResults();
       } catch (err) {
         ytSearchResults.innerHTML = `<div class="row-meta">エラー: ${escapeText(err && err.message ? err.message : String(err))}</div>`;
       } finally {
         ytChannelSearchBtn.disabled = false;
-        ytChannelSearchBtn.textContent = "YouTubeで新規検索";
+        ytChannelSearchBtn.textContent = "YouTubeで検索 / 追加";
       }
-    });
-
+          });
     function renderStockModal() {
       stockReviewList.innerHTML = "";
       warningVideos.forEach(v => {
@@ -1118,6 +1121,7 @@
     favOpenBtn.addEventListener("click", () => {
       favSearchInput.value = "";
       ytSearchResultsList = [];
+      ytSearchMode = "search";
       ytSearchSection.style.display = "none";
       ytSearchResults.innerHTML = "";
       renderFavModal();
