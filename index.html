@@ -943,6 +943,23 @@
       return isSubmitting || isEvacuating || isPollingJob;
     }
 
+    function normalizeVideoPayload(v) {
+      const id = String((v && v.videoId) || "").trim();
+      const dur = String((v && v.duration) || "");
+      return {
+        videoId: id,
+        title: String((v && v.title) || "無題の動画"),
+        channelId: String((v && v.channelId) || ""),
+        channelTitle: String((v && v.channelTitle) || ""),
+        thumbnail: String((v && v.thumbnail) || `https://i.ytimg.com/vi/${id}/mqdefault.jpg`),
+        url: String((v && v.url) || `https://www.youtube.com/watch?v=${id}`),
+        description: String((v && v.description) || ""),
+        genre: String((v && v.genre) || "教養"),
+        duration: dur,
+        durationLabel: String((v && v.durationLabel) || "")
+      };
+    }
+
     function normalizePinnedList(json) {
       if (Array.isArray(json && json.pinnedChannels)) {
         return json.pinnedChannels.slice(0, PINNED_LIMIT);
@@ -1139,7 +1156,7 @@
         const bmJson = JSON.parse(await bmRes.text());
 
         stockIds.clear();
-        (stockJson.videos || []).forEach(v => { if (v && v.videoId) stockIds.add(v.videoId); });
+        (stockJson.videos || []).forEach(v => { if (v && v.videoId) stockIds.add(String(v.videoId)); });
         warningVideos = Array.isArray(stockJson.warningVideos) ? stockJson.warningVideos : [];
         retryQueue = Array.isArray(retryJson.videos) ? retryJson.videos : [];
         favChannels = Array.isArray(favJson.channels) ? favJson.channels : [];
@@ -1186,10 +1203,11 @@
     function renderGrid() {
       gridEl.innerHTML = "";
       poolVideos.forEach(v => {
-        const idx = selectedOrder.indexOf(v.videoId);
+        const vid = String(v.videoId || "");
+        const idx = selectedOrder.indexOf(vid);
         const isSelected = idx !== -1;
         const risky = isLikelyFallbackCandidate(v);
-        const stocked = stockIds.has(v.videoId);
+        const stocked = stockIds.has(vid);
         const favActive = isFavChannel(v.channelId, v.channelTitle);
         const pinnedActive = isPinnedChannel(v);
         const genreLabel = pinnedActive ? "★優先" : (v.genre || "教養");
@@ -1218,7 +1236,7 @@
         const toggleSelect = () => {
           if (isBusy()) return;
           clearResult();
-          const current = selectedOrder.indexOf(v.videoId);
+          const current = selectedOrder.indexOf(vid);
           if (current !== -1) {
             selectedOrder.splice(current, 1);
           } else {
@@ -1226,12 +1244,12 @@
               showResult("err", `選べるのは最大${MAX_SELECT}本までです`, "別の動画を解除してから選び直してください。", 100);
               return;
             }
-            selectedOrder.push(v.videoId);
+            selectedOrder.push(vid);
             if (risky) {
               showResult(
                 "warn",
                 "概要欄ベース要約になる可能性があります",
-                `「${v.title || v.videoId}」は本編取得不可のフラグがあります。別動画への変更も検討してください。`,
+                `「${v.title || vid}」は本編取得不可のフラグがあります。別動画への変更も検討してください。`,
                 currentPct
               );
             }
@@ -1273,9 +1291,9 @@
           stockBtn.disabled = true;
           stockBtn.textContent = "追加中...";
           try {
-            const json = await postGas({ action: "stock_add", videos: [v] }, 25000);
+            const json = await postGas({ action: "stock_add", videos: [normalizeVideoPayload(v)] }, 25000);
             if (!json.ok) throw new Error(json.message || "ストック追加に失敗しました。");
-            stockIds.add(v.videoId);
+            stockIds.add(vid);
             updateMetaAndBadges();
             renderGrid();
           } catch (err) {
@@ -1601,7 +1619,8 @@
         jobModalSub.textContent = "表示できるジョブ結果はありません。";
         return;
       }
-      jobModalTitle.textContent = `非同期ジョブ結果（${snap.jobId || ""}）`;
+      const jobId = String(snap.jobId || "");
+      jobModalTitle.textContent = `非同期ジョブ結果（${jobId}）`;
       jobModalSub.textContent = `状態: ${snap.status || "unknown"} · 完了した動画は保存済みブックマークへ退避できます。`;
 
       const savedIds = new Set(bookmarksList.map(b => String(b.videoId || "")));
@@ -1609,16 +1628,44 @@
         const vid = String(item.videoId || "");
         const isDone = item.status === "done";
         const alreadySaved = savedIds.has(vid);
+        const transcript = String(item.readableTranscript || "").trim();
         const row = document.createElement("div");
         row.className = "row-card";
         row.innerHTML = `
           <div class="row-title">${escapeText(item.title || vid)}</div>
-          <div class="row-meta">状態: ${escapeText(item.status || "")}${item.error ? ` · ${escapeText(item.error)}` : ""}</div>
+          <div class="row-meta">状態: ${escapeText(item.status || "")}${item.sourceMode ? ` · ${escapeText(item.sourceMode)}` : ""}${item.error ? ` · ${escapeText(item.error)}` : ""}</div>
           ${item.summary ? `<div class="row-summary">${escapeText(item.summary)}</div>` : ""}
+          ${transcript ? `
+            <details class="transcript-box">
+              <summary class="transcript-summary">読みやすい文字起こしを表示</summary>
+              <div class="transcript-toolbar">
+                <button type="button" class="transcript-copy-btn">全文をコピー</button>
+              </div>
+              <div class="transcript-body">${escapeText(transcript)}</div>
+            </details>
+          ` : ""}
           <div class="row-actions">
             <button type="button" class="save-bm" ${!isDone || alreadySaved ? "disabled" : ""}>${alreadySaved ? "保存済み" : "ブックマークに保存"}</button>
           </div>
         `;
+        const copyBtn = row.querySelector(".transcript-copy-btn");
+        if (copyBtn) {
+          copyBtn.addEventListener("click", async (ev) => {
+            ev.preventDefault();
+            ev.stopPropagation();
+            const ok = await copyTextToClipboard(transcript);
+            if (ok) {
+              copyBtn.textContent = "コピー済み";
+              copyBtn.classList.add("copied");
+              setTimeout(() => {
+                if (copyBtn.isConnected) {
+                  copyBtn.textContent = "全文をコピー";
+                  copyBtn.classList.remove("copied");
+                }
+              }, 1800);
+            }
+          });
+        }
         row.querySelector(".save-bm").onclick = async (ev) => {
           const btn = ev.currentTarget;
           btn.disabled = true;
@@ -1626,11 +1673,14 @@
           try {
             const json = await postGas({
               action: "bookmark_save",
+              jobId: jobId,
               video: {
+                jobId: jobId,
                 videoId: vid,
                 title: item.title || vid,
                 channelTitle: item.channelTitle || "",
                 durationLabel: item.durationLabel || "",
+                sourceMode: item.sourceMode || "",
                 summary: item.summary || "",
                 readableTranscript: item.readableTranscript || ""
               }
@@ -1714,7 +1764,7 @@
             <button type="button" class="one-retry">この1本を再試行</button>
           </div>
         `;
-        row.querySelector(".one-retry").onclick = () => runRetryVideos([v]);
+        row.querySelector(".one-retry").onclick = () => runRetryVideos([normalizeVideoPayload(v)]);
         retryQueueList.appendChild(row);
       });
     }
@@ -1725,7 +1775,8 @@
       isSubmitting = true;
       updateBar();
 
-      const batches = chunkArray(targets.slice(0, MAX_SELECT), BATCH_SIZE);
+      const normalizedTargets = targets.slice(0, MAX_SELECT).map(normalizeVideoPayload);
+      const batches = chunkArray(normalizedTargets, BATCH_SIZE);
       let totalSaved = 0;
       let totalSkipped = 0;
       const skippedNames = [];
@@ -1771,15 +1822,16 @@
       const clearFailedAfter = Boolean(options.clearFailedAfter);
       if (!targets || targets.length === 0 || isBusy()) return;
 
+      const normalizedTargets = targets.slice(0, MAX_SELECT).map(normalizeVideoPayload);
       isSubmitting = true;
       enqueueBtn.textContent = "投入中...";
       updateBar();
-      showResult("work", "非同期キューへ投入中...", `${targets.length}本を登録しています`, 15);
+      showResult("work", "非同期キューへ投入中...", `${normalizedTargets.length}本を登録しています`, 15);
 
       try {
         const json = await postGas({
           action: "enqueue_summarize",
-          videos: targets.slice(0, MAX_SELECT),
+          videos: normalizedTargets,
           includeReadableTranscript: true
         }, 25000);
         if (!json.ok || !json.jobId) {
@@ -1787,8 +1839,18 @@
         }
 
         const jobId = String(json.jobId);
-        lastJobSnapshot = { jobId, status: "queued", items: targets.map(v => ({ videoId: v.videoId, title: v.title, channelTitle: v.channelTitle, durationLabel: v.durationLabel, status: "queued" })) };
-        const targetIds = new Set(targets.map(v => String(v.videoId)));
+        lastJobSnapshot = {
+          jobId,
+          status: "queued",
+          items: normalizedTargets.map(v => ({
+            videoId: v.videoId,
+            title: v.title,
+            channelTitle: v.channelTitle,
+            durationLabel: v.durationLabel,
+            status: "queued"
+          }))
+        };
+        const targetIds = new Set(normalizedTargets.map(v => String(v.videoId)));
         for (let i = selectedOrder.length - 1; i >= 0; i--) {
           if (targetIds.has(String(selectedOrder[i]))) selectedOrder.splice(i, 1);
         }
@@ -1926,12 +1988,18 @@
     });
     document.getElementById("stockCloseBtn").addEventListener("click", () => stockModal.classList.remove("open"));
     document.getElementById("stockApplyBtn").addEventListener("click", async () => {
-      const decisions = Object.keys(reviewDecisions).map(videoId => ({ videoId, action: reviewDecisions[videoId] }));
+      const warnIds = new Set(warningVideos.map(v => String(v.videoId || "")));
+      const decisions = Object.keys(reviewDecisions)
+        .filter(videoId => warnIds.has(String(videoId)))
+        .map(videoId => ({ videoId, action: reviewDecisions[videoId] }));
       try {
         const json = await postGas({ action: "stock_resolve", decisions }, 25000);
         if (!json.ok) throw new Error(json.message || "整理に失敗しました。");
-        decisions.forEach(d => { if (d.action === "delete") stockIds.delete(d.videoId); });
-        warningVideos = warningVideos.filter(v => reviewDecisions[v.videoId] !== "delete");
+        decisions.forEach(d => {
+          if (d.action === "delete") stockIds.delete(String(d.videoId));
+          delete reviewDecisions[d.videoId];
+        });
+        warningVideos = warningVideos.filter(v => stockIds.has(String(v.videoId)));
         stockModal.classList.remove("open");
         updateMetaAndBadges();
         renderGrid();
@@ -1952,13 +2020,14 @@
       const isRetry = Boolean(options.isRetry);
       if (!targets || targets.length === 0 || isBusy()) return;
 
+      const normalizedTargets = targets.map(normalizeVideoPayload);
       isSubmitting = true;
       submitBtn.textContent = isRetry ? "再送中..." : "作成中...";
       failedBatchVideos = [];
       updateBar();
 
       const startedAt = Date.now();
-      const batches = chunkArray(targets, BATCH_SIZE);
+      const batches = chunkArray(normalizedTargets, BATCH_SIZE);
       const savedAllIds = [];
       const skippedAll = [];
       const retryFailedVideos = [];
@@ -1982,7 +2051,7 @@
           const next = currentPct < batchCapPct ? currentPct + 2 : batchCapPct;
           const stage = next < batchStartPct + 15 ? "動画情報を取得中" : "Geminiで要約生成中";
           setGauge(next);
-          showResult("work", `${stage}（${i + 1}/${batches.length}）...`, `${targets.length}本中 ${savedAllIds.length}本完了（経過 ${sec}秒）`, next);
+          showResult("work", `${stage}（${i + 1}/${batches.length}）...`, `${normalizedTargets.length}本中 ${savedAllIds.length}本完了（経過 ${sec}秒）`, next);
         }, 700);
 
         try {
@@ -1994,8 +2063,8 @@
             throw new Error(json.message || json.error || "GAS側で保存に失敗しました。");
           }
           savedIds.forEach(id => {
-            savedAllIds.push(id);
-            stockIds.delete(id);
+            savedAllIds.push(String(id));
+            stockIds.delete(String(id));
           });
           skippedList.forEach(s => skippedAll.push(s));
 
@@ -2081,7 +2150,7 @@
     evacuateStockBtn.addEventListener("click", async () => {
       if (failedBatchVideos.length === 0 || isBusy()) return;
 
-      const targets = failedBatchVideos.slice();
+      const targets = failedBatchVideos.slice().map(normalizeVideoPayload);
       isEvacuating = true;
       updateBar();
       showResult("work", "ストックへ退避中...", `${targets.length}本を送信しています`, currentPct);
@@ -2124,7 +2193,7 @@
     enqueueBtn.addEventListener("click", () => {
       if (selectedOrder.length === 0 || isBusy()) return;
       const chosen = selectedOrder
-        .map(id => poolVideos.find(v => v.videoId === id))
+        .map(id => poolVideos.find(v => String(v.videoId) === String(id)))
         .filter(Boolean);
       enqueueAsyncJob(chosen, { clearFailedAfter: false });
     });
@@ -2133,7 +2202,7 @@
       if (selectedOrder.length === 0 || isBusy()) return;
 
       const chosen = selectedOrder
-        .map(id => poolVideos.find(v => v.videoId === id))
+        .map(id => poolVideos.find(v => String(v.videoId) === String(id)))
         .filter(Boolean);
 
       const riskyChosen = chosen.filter(isLikelyFallbackCandidate);
