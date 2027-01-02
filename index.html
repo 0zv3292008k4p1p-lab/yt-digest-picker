@@ -1,472 +1,516 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-<title>今日の教養動画を選ぶ</title>
-<style>
-  :root {
-    --bg: #f8fafc;
-    --card: #ffffff;
-    --text: #0f172a;
-    --muted: #64748b;
-    --line: #e2e8f0;
-    --accent: #2563eb;
-    --accent-soft: #eff6ff;
-    --stock-soft: #e0f2fe;
-    --stock-text: #0369a1;
-    --ok-bg: #ecfdf5;
-    --ok-line: #34d399;
-    --ok-text: #065f46;
-    --warn-bg: #fffbeb;
-    --warn-line: #f59e0b;
-    --warn-text: #92400e;
-    --err-bg: #fef2f2;
-    --err-line: #f87171;
-    --err-text: #991b1b;
-  }
-  * { box-sizing: border-box; }
-  body {
-    margin: 0;
-    padding: 0 14px 156px;
-    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif;
-    background: linear-gradient(180deg, #ffffff 0%, var(--bg) 100%);
-    color: var(--text);
-  }
-  header {
-    position: sticky;
-    top: 0;
-    z-index: 20;
-    background: rgba(255, 255, 255, 0.95);
-    backdrop-filter: blur(10px);
-    padding: 14px 2px 12px;
-    border-bottom: 1px solid var(--line);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-  }
-  h1 { margin: 0; font-size: 18px; }
-  .meta { font-size: 12px; color: var(--muted); margin-top: 2px; }
-  .header-actions { display: flex; gap: 6px; }
-  .sub-btn {
-    border: 1px solid var(--line);
-    background: var(--card);
-    color: var(--text);
-    border-radius: 10px;
-    padding: 8px 10px;
-    font-size: 12px;
-    font-weight: 700;
-    cursor: pointer;
-    white-space: nowrap;
-  }
-  .sub-btn:disabled { opacity: 0.55; cursor: not-allowed; }
-  .sub-btn.alert {
-    border-color: var(--warn-line);
-    background: var(--warn-bg);
-    color: var(--warn-text);
-  }
-  .sub-btn.pinned {
-    border-color: #2563eb;
-    background: var(--accent-soft);
-    color: #1d4ed8;
-  }
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#111827" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="要約ビューア" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <title>今日の教養動画を選ぶ</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --accent: #2563eb;
+      --accent-soft: #eff6ff;
+      --stock-soft: #e0f2fe;
+      --stock-text: #0369a1;
+      --ok-bg: #ecfdf5;
+      --ok-line: #34d399;
+      --ok-text: #065f46;
+      --warn-bg: #fffbeb;
+      --warn-line: #f59e0b;
+      --warn-text: #92400e;
+      --err-bg: #fef2f2;
+      --err-line: #f87171;
+      --err-text: #991b1b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 0 14px 156px;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif;
+      background: linear-gradient(180deg, #ffffff 0%, var(--bg) 100%);
+      color: var(--text);
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(10px);
+      padding: 14px 2px 12px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    h1 { margin: 0; font-size: 18px; }
+    .meta { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .header-actions { display: flex; gap: 6px; }
+    .sub-btn {
+      border: 1px solid var(--line);
+      background: var(--card);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .sub-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .sub-btn.alert {
+      border-color: var(--warn-line);
+      background: var(--warn-bg);
+      color: var(--warn-text);
+    }
+    .sub-btn.pinned {
+      border-color: #2563eb;
+      background: var(--accent-soft);
+      color: #1d4ed8;
+    }
 
-  .notice-strip {
-    display: none;
-    margin-top: 10px;
-    padding: 10px 12px;
-    border-radius: 12px;
-    border: 1px solid var(--warn-line);
-    background: var(--warn-bg);
-    color: var(--warn-text);
-    font-size: 12.5px;
-    font-weight: 700;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-  }
-  .notice-strip.show { display: flex; }
-  .notice-strip button {
-    border: none;
-    border-radius: 8px;
-    background: var(--warn-text);
-    color: #fff;
-    padding: 6px 10px;
-    font-size: 11.5px;
-    font-weight: 700;
-    cursor: pointer;
-    white-space: nowrap;
-  }
+    .notice-strip {
+      display: none;
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--warn-line);
+      background: var(--warn-bg);
+      color: var(--warn-text);
+      font-size: 12.5px;
+      font-weight: 700;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .notice-strip.show { display: flex; }
+    .notice-strip button {
+      border: none;
+      border-radius: 8px;
+      background: var(--warn-text);
+      color: #fff;
+      padding: 6px 10px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
 
-  .banner {
-    display: none;
-    margin-top: 12px;
-    padding: 12px 14px;
-    border-radius: 14px;
-    border: 1.5px solid transparent;
-    font-size: 13.5px;
-    line-height: 1.55;
-    word-break: break-word;
-  }
-  .banner.show { display: block; }
-  .banner.work { background: #eff6ff; border-color: #93c5fd; color: #1e3a8a; }
-  .banner.ok { background: var(--ok-bg); border-color: var(--ok-line); color: var(--ok-text); }
-  .banner.warn { background: var(--warn-bg); border-color: var(--warn-line); color: var(--warn-text); }
-  .banner.err { background: var(--err-bg); border-color: var(--err-line); color: var(--err-text); }
-  .banner-head {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 8px;
-  }
-  .banner-title { font-weight: 800; font-size: 14.5px; }
-  .banner-pct { font-variant-numeric: tabular-nums; font-weight: 800; font-size: 14px; white-space: nowrap; }
-  .gauge-track {
-    margin-top: 8px;
-    width: 100%;
-    height: 10px;
-    border-radius: 999px;
-    background: rgba(15, 23, 42, 0.08);
-    overflow: hidden;
-  }
-  .gauge-fill {
-    width: 0%;
-    height: 100%;
-    border-radius: 999px;
-    background: linear-gradient(90deg, #2563eb, #0ea5e9);
-    transition: width 0.25s ease-out;
-  }
-  .banner.ok .gauge-fill { background: linear-gradient(90deg, #059669, #10b981); }
-  .banner.warn .gauge-fill { background: linear-gradient(90deg, #d97706, #f59e0b); }
-  .banner.err .gauge-fill { background: linear-gradient(90deg, #dc2626, #f87171); }
-  .banner-detail { margin-top: 6px; font-size: 12px; opacity: 0.95; white-space: pre-wrap; }
+    .banner {
+      display: none;
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      border: 1.5px solid transparent;
+      font-size: 13.5px;
+      line-height: 1.55;
+      word-break: break-word;
+    }
+    .banner.show { display: block; }
+    .banner.work { background: #eff6ff; border-color: #93c5fd; color: #1e3a8a; }
+    .banner.ok { background: var(--ok-bg); border-color: var(--ok-line); color: var(--ok-text); }
+    .banner.warn { background: var(--warn-bg); border-color: var(--warn-line); color: var(--warn-text); }
+    .banner.err { background: var(--err-bg); border-color: var(--err-line); color: var(--err-text); }
+    .banner-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .banner-title { font-weight: 800; font-size: 14.5px; }
+    .banner-pct { font-variant-numeric: tabular-nums; font-weight: 800; font-size: 14px; white-space: nowrap; }
+    .gauge-track {
+      margin-top: 8px;
+      width: 100%;
+      height: 10px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.08);
+      overflow: hidden;
+    }
+    .gauge-fill {
+      width: 0%;
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #2563eb, #0ea5e9);
+      transition: width 0.25s ease-out;
+    }
+    .banner.ok .gauge-fill { background: linear-gradient(90deg, #059669, #10b981); }
+    .banner.warn .gauge-fill { background: linear-gradient(90deg, #d97706, #f59e0b); }
+    .banner.err .gauge-fill { background: linear-gradient(90deg, #dc2626, #f87171); }
+    .banner-detail { margin-top: 6px; font-size: 12px; opacity: 0.95; white-space: pre-wrap; }
 
-  .grid {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 10px;
-    margin-top: 12px;
-  }
-  .card {
-    position: relative;
-    background: var(--card);
-    border: 2px solid var(--line);
-    border-radius: 14px;
-    overflow: hidden;
-    display: flex;
-    flex-direction: column;
-    transition: transform 0.12s ease, border-color 0.12s ease;
-  }
-  .card.selected {
-    border-color: var(--accent);
-    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.16);
-  }
-  .card.risky { border-color: #fbbf24; }
-  .badge-num {
-    position: absolute;
-    top: 8px;
-    left: 8px;
-    z-index: 2;
-    width: 24px;
-    height: 24px;
-    border-radius: 999px;
-    background: var(--accent);
-    color: #fff;
-    font-size: 12px;
-    font-weight: 800;
-    display: none;
-    align-items: center;
-    justify-content: center;
-    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.25);
-  }
-  .card.selected .badge-num { display: flex; }
-  .stock-tag {
-    position: absolute;
-    top: 8px;
-    left: 8px;
-    z-index: 2;
-    background: rgba(3, 105, 161, 0.92);
-    color: #fff;
-    font-size: 10px;
-    font-weight: 800;
-    padding: 3px 7px;
-    border-radius: 999px;
-  }
-  .card.selected .stock-tag { left: 38px; }
-  .risk-tag {
-    position: absolute;
-    top: 8px;
-    right: 8px;
-    z-index: 2;
-    background: rgba(146, 64, 14, 0.92);
-    color: #fff;
-    font-size: 10px;
-    font-weight: 800;
-    padding: 3px 7px;
-    border-radius: 999px;
-  }
-  .thumb-wrap {
-    position: relative;
-    width: 100%;
-    aspect-ratio: 16 / 9;
-    background: #e2e8f0;
-  }
-  .thumb {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    display: block;
-    background: #e2e8f0;
-    cursor: pointer;
-  }
-  .duration-tag {
-    position: absolute;
-    right: 6px;
-    bottom: 6px;
-    z-index: 2;
-    background: rgba(15, 23, 42, 0.85);
-    color: #fff;
-    font-size: 10.5px;
-    font-weight: 700;
-    padding: 2px 6px;
-    border-radius: 6px;
-    font-variant-numeric: tabular-nums;
-    pointer-events: none;
-  }
-  .body { padding: 8px 9px 10px; flex: 1; display: flex; flex-direction: column; }
-  .genre {
-    display: inline-block;
-    font-size: 10px;
-    font-weight: 700;
-    color: #1d4ed8;
-    background: var(--accent-soft);
-    padding: 2px 7px;
-    border-radius: 999px;
-    margin-bottom: 5px;
-    align-self: flex-start;
-  }
-  .genre.fav {
-    background: #fef3c7;
-    color: #92400e;
-  }
-  .title {
-    font-size: 12.5px;
-    font-weight: 700;
-    line-height: 1.38;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-    cursor: pointer;
-  }
-  .ch-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 4px;
-    margin-top: 4px;
-  }
-  .ch {
-    font-size: 11px;
-    color: var(--muted);
-    margin-top: 0;
-    flex: 1;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .fav-ch-btn {
-    border: none;
-    background: transparent;
-    color: #94a3b8;
-    font-size: 15px;
-    line-height: 1;
-    padding: 2px 4px;
-    cursor: pointer;
-    flex-shrink: 0;
-  }
-  .fav-ch-btn.active {
-    color: #f59e0b;
-  }
-  .stock-btn {
-    margin-top: 8px;
-    border: 1px solid var(--line);
-    border-radius: 8px;
-    background: #f8fafc;
-    color: var(--text);
-    font-size: 11px;
-    font-weight: 700;
-    padding: 6px 8px;
-    cursor: pointer;
-  }
-  .stock-btn.stocked {
-    border-color: #7dd3fc;
-    background: var(--stock-soft);
-    color: var(--stock-text);
-  }
-  .status {
-    text-align: center;
-    color: var(--muted);
-    font-size: 13px;
-    padding: 36px 12px;
-  }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .card {
+      position: relative;
+      background: var(--card);
+      border: 2px solid var(--line);
+      border-radius: 14px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.12s ease, border-color 0.12s ease;
+    }
+    .card.selected {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.16);
+    }
+    .card.risky { border-color: #fbbf24; }
+    .badge-num {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      z-index: 2;
+      width: 24px;
+      height: 24px;
+      border-radius: 999px;
+      background: var(--accent);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 800;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.25);
+    }
+    .card.selected .badge-num { display: flex; }
+    .stock-tag {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      z-index: 2;
+      background: rgba(3, 105, 161, 0.92);
+      color: #fff;
+      font-size: 10px;
+      font-weight: 800;
+      padding: 3px 7px;
+      border-radius: 999px;
+    }
+    .card.selected .stock-tag { left: 38px; }
+    .risk-tag {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      z-index: 2;
+      background: rgba(146, 64, 14, 0.92);
+      color: #fff;
+      font-size: 10px;
+      font-weight: 800;
+      padding: 3px 7px;
+      border-radius: 999px;
+    }
+    .thumb-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #e2e8f0;
+    }
+    .thumb {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      background: #e2e8f0;
+      cursor: pointer;
+    }
+    .duration-tag {
+      position: absolute;
+      right: 6px;
+      bottom: 6px;
+      z-index: 2;
+      background: rgba(15, 23, 42, 0.85);
+      color: #fff;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 6px;
+      font-variant-numeric: tabular-nums;
+      pointer-events: none;
+    }
+    .body { padding: 8px 9px 10px; flex: 1; display: flex; flex-direction: column; }
+    .genre {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 700;
+      color: #1d4ed8;
+      background: var(--accent-soft);
+      padding: 2px 7px;
+      border-radius: 999px;
+      margin-bottom: 5px;
+      align-self: flex-start;
+    }
+    .genre.fav {
+      background: #fef3c7;
+      color: #92400e;
+    }
+    .title {
+      font-size: 12.5px;
+      font-weight: 700;
+      line-height: 1.38;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      cursor: pointer;
+    }
+    .ch-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      margin-top: 4px;
+    }
+    .ch {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 0;
+      flex: 1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .fav-ch-btn {
+      border: none;
+      background: transparent;
+      color: #94a3b8;
+      font-size: 15px;
+      line-height: 1;
+      padding: 2px 4px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .fav-ch-btn.active {
+      color: #f59e0b;
+    }
+    .stock-btn {
+      margin-top: 8px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #f8fafc;
+      color: var(--text);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 6px 8px;
+      cursor: pointer;
+    }
+    .stock-btn.stocked {
+      border-color: #7dd3fc;
+      background: var(--stock-soft);
+      color: var(--stock-text);
+    }
+    .status {
+      text-align: center;
+      color: var(--muted);
+      font-size: 13px;
+      padding: 36px 12px;
+    }
 
-  .bottom-wrap {
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    z-index: 30;
-    background: rgba(255, 255, 255, 0.97);
-    backdrop-filter: blur(10px);
-    border-top: 1px solid var(--line);
-    padding: 10px 14px calc(12px + env(safe-area-inset-bottom));
-  }
-  .bottom-progress {
-    display: none;
-    align-items: center;
-    gap: 8px;
-    margin-bottom: 8px;
-    font-size: 12px;
-    font-weight: 700;
-  }
-  .bottom-progress.show { display: flex; }
-  .bottom-progress.work { color: #1d4ed8; }
-  .bottom-progress.ok { color: var(--ok-text); }
-  .bottom-progress.warn { color: var(--warn-text); }
-  .bottom-progress.err { color: var(--err-text); }
-  .mini-track {
-    flex: 1;
-    height: 6px;
-    border-radius: 999px;
-    background: #e2e8f0;
-    overflow: hidden;
-  }
-  .mini-fill {
-    width: 0%;
-    height: 100%;
-    border-radius: 999px;
-    background: linear-gradient(90deg, #2563eb, #0ea5e9);
-    transition: width 0.25s ease-out;
-  }
-  .bottom-progress.ok .mini-fill { background: #10b981; }
-  .bottom-progress.warn .mini-fill { background: #f59e0b; }
-  .bottom-progress.err .mini-fill { background: #ef4444; }
-  .bar { display: flex; align-items: center; gap: 10px; }
-  .count { font-size: 14px; font-weight: 700; flex: 1; }
-  .submit-btn {
-    border: none;
-    border-radius: 12px;
-    background: var(--accent);
-    color: #fff;
-    font-size: 14px;
-    font-weight: 700;
-    padding: 12px 18px;
-    cursor: pointer;
-    min-width: 126px;
-  }
-  .submit-btn:disabled { background: #94a3b8; cursor: not-allowed; }
+    .bottom-wrap {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 30;
+      background: rgba(255, 255, 255, 0.97);
+      backdrop-filter: blur(10px);
+      border-top: 1px solid var(--line);
+      padding: 10px 14px calc(12px + env(safe-area-inset-bottom));
+    }
+    .bottom-progress {
+      display: none;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .bottom-progress.show { display: flex; }
+    .bottom-progress.work { color: #1d4ed8; }
+    .bottom-progress.ok { color: var(--ok-text); }
+    .bottom-progress.warn { color: var(--warn-text); }
+    .bottom-progress.err { color: var(--err-text); }
+    .mini-track {
+      flex: 1;
+      height: 6px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      overflow: hidden;
+    }
+    .mini-fill {
+      width: 0%;
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #2563eb, #0ea5e9);
+      transition: width 0.25s ease-out;
+    }
+    .bottom-progress.ok .mini-fill { background: #10b981; }
+    .bottom-progress.warn .mini-fill { background: #f59e0b; }
+    .bottom-progress.err .mini-fill { background: #ef4444; }
+    .bar { display: flex; align-items: center; gap: 10px; }
+    .count { font-size: 14px; font-weight: 700; flex: 1; }
+    .submit-btn {
+      border: none;
+      border-radius: 12px;
+      background: var(--accent);
+      color: #fff;
+      font-size: 14px;
+      font-weight: 700;
+      padding: 12px 18px;
+      cursor: pointer;
+      min-width: 126px;
+    }
+    .submit-btn:disabled { background: #94a3b8; cursor: not-allowed; }
 
-  .modal-backdrop {
-    display: none;
-    position: fixed;
-    inset: 0;
-    z-index: 50;
-    background: rgba(15, 23, 42, 0.55);
-    padding: 20px 14px;
-    overflow: auto;
-  }
-  .modal-backdrop.open { display: block; }
-  .modal {
-    max-width: 540px;
-    margin: 24px auto;
-    background: #fff;
-    border-radius: 16px;
-    padding: 16px;
-    box-shadow: 0 20px 50px rgba(15, 23, 42, 0.25);
-  }
-  .modal h2 { margin: 0 0 6px; font-size: 16px; }
-  .modal-sub { font-size: 12.5px; color: var(--muted); margin-bottom: 10px; }
-  .section-label {
-    font-size: 11.5px;
-    font-weight: 800;
-    color: var(--muted);
-    margin: 12px 0 4px;
-  }
-  .search-input {
-    width: 100%;
-    padding: 9px 11px;
-    border: 1px solid var(--line);
-    border-radius: 10px;
-    font-size: 13px;
-    margin-bottom: 8px;
-    outline: none;
-  }
-  .search-input:focus { border-color: var(--accent); }
-  .pinned-bar {
-    display: none;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    padding: 8px 10px;
-    border-radius: 10px;
-    background: var(--accent-soft);
-    border: 1px solid #bfdbfe;
-    color: #1d4ed8;
-    font-size: 12px;
-    font-weight: 700;
-    margin-bottom: 8px;
-  }
-  .pinned-bar.show { display: flex; }
-  .pinned-bar button {
-    border: 1px solid #93c5fd;
-    background: #fff;
-    color: #1d4ed8;
-    border-radius: 7px;
-    padding: 4px 8px;
-    font-size: 11px;
-    font-weight: 700;
-    cursor: pointer;
-    white-space: nowrap;
-  }
-  .row-card {
-    border: 1px solid var(--line);
-    border-radius: 12px;
-    padding: 10px;
-    margin-top: 8px;
-  }
-  .row-title { font-size: 13px; font-weight: 700; line-height: 1.4; }
-  .row-meta { font-size: 11.5px; color: var(--muted); margin-top: 4px; }
-  .row-actions { display: flex; gap: 8px; margin-top: 8px; }
-  .row-actions button {
-    flex: 1;
-    border: 1px solid var(--line);
-    border-radius: 8px;
-    background: #fff;
-    padding: 7px;
-    font-size: 12px;
-    font-weight: 700;
-    cursor: pointer;
-  }
-  .row-actions button.keep.active { background: #dbeafe; border-color: #2563eb; color: #1d4ed8; }
-  .row-actions button.del.active { background: #fee2e2; border-color: #dc2626; color: #b91c1c; }
-  .modal-footer { display: flex; gap: 8px; margin-top: 14px; }
-  .modal-footer button {
-    flex: 1;
-    border: none;
-    border-radius: 10px;
-    padding: 11px;
-    font-size: 13.5px;
-    font-weight: 700;
-    cursor: pointer;
-  }
-</style>
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(15, 23, 42, 0.55);
+      padding: 20px 14px;
+      overflow: auto;
+    }
+    .modal-backdrop.open { display: block; }
+    .modal {
+      max-width: 540px;
+      margin: 24px auto;
+      background: #fff;
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.25);
+    }
+    .modal h2 { margin: 0 0 6px; font-size: 16px; }
+    .modal-sub { font-size: 12.5px; color: var(--muted); margin-bottom: 10px; }
+    .section-label {
+      font-size: 11.5px;
+      font-weight: 800;
+      color: var(--muted);
+      margin: 12px 0 4px;
+    }
+    .search-input {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      font-size: 13px;
+      margin-bottom: 8px;
+      outline: none;
+    }
+    .search-input:focus { border-color: var(--accent); }
+    .pinned-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: var(--accent-soft);
+      border: 1px solid #bfdbfe;
+      color: #1d4ed8;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+    .pinned-bar.show { display: flex; }
+    .pinned-bar button {
+      border: 1px solid #93c5fd;
+      background: #fff;
+      color: #1d4ed8;
+      border-radius: 7px;
+      padding: 4px 8px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .row-card {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 10px;
+      margin-top: 8px;
+    }
+    .row-title { font-size: 13px; font-weight: 700; line-height: 1.4; }
+    .row-meta { font-size: 11.5px; color: var(--muted); margin-top: 4px; }
+    .row-actions { display: flex; gap: 8px; margin-top: 8px; }
+    .row-actions button {
+      flex: 1;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      padding: 7px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .row-actions button.keep.active { background: #dbeafe; border-color: #2563eb; color: #1d4ed8; }
+    .row-actions button.del.active { background: #fee2e2; border-color: #dc2626; color: #b91c1c; }
+    .modal-footer { display: flex; gap: 8px; margin-top: 14px; }
+    .modal-footer button {
+      flex: 1;
+      border: none;
+      border-radius: 10px;
+      padding: 11px;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .banner-actions {
+      display: none;
+      margin-top: 10px;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .banner-actions.show { display: flex; }
+    .retry-failed-btn {
+      border: none;
+      border-radius: 9px;
+      background: #dc2626;
+      color: #fff;
+      font-size: 12.5px;
+      font-weight: 800;
+      padding: 8px 14px;
+      cursor: pointer;
+    }
+    .banner.warn .retry-failed-btn {
+      background: #b45309;
+    }
+    .retry-failed-btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+    .evacuate-stock-btn {
+      border: 1px solid #0284c7;
+      border-radius: 9px;
+      background: #ffffff;
+      color: #0369a1;
+      font-size: 12.5px;
+      font-weight: 800;
+      padding: 8px 14px;
+      cursor: pointer;
+    }
+    .evacuate-stock-btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+  </style>
 </head>
 <body>
   <header>
     <div>
-      <h1>今日の3本を選ぶ</h1>
+      <h1>今日の5本を選ぶ</h1>
       <div class="meta" id="meta">候補プールを読み込み中...</div>
     </div>
     <div class="header-actions">
@@ -488,6 +532,10 @@
     </div>
     <div class="gauge-track"><div class="gauge-fill" id="topGaugeFill"></div></div>
     <div class="banner-detail" id="topBannerDetail"></div>
+    <div class="banner-actions" id="bannerActions">
+      <button type="button" class="retry-failed-btn" id="failedRetryBtn">失敗した動画を再送 (0)</button>
+      <button type="button" class="evacuate-stock-btn" id="evacuateStockBtn">ストックへ退避 (0)</button>
+    </div>
   </div>
 
   <div class="grid" id="grid"></div>
@@ -499,7 +547,7 @@
       <div class="mini-track"><div class="mini-fill" id="bottomFill"></div></div>
     </div>
     <div class="bar">
-      <div class="count" id="count">0 / 3 選択中</div>
+      <div class="count" id="count">0 / 5 選択中</div>
       <button class="submit-btn" id="submitBtn" type="button" disabled>要約を作成</button>
     </div>
   </div>
@@ -508,7 +556,7 @@
   <div class="modal-backdrop" id="favModal">
     <div class="modal">
       <h2>お気に入りチャンネル管理</h2>
-           <div class="modal-sub">登録済み絞り込みのほか、チャンネル名・@ハンドル・URL・UC...IDから追加できます（最大100件）。</div>
+      <div class="modal-sub">登録済み絞り込みのほか、チャンネル名・@ハンドル・URL・UC...IDから追加できます（最大100件）。</div>
       <input class="search-input" id="favSearchInput" type="search" placeholder="チャンネル名 / @handle / URL / UC..." />
       <div style="display:flex;gap:6px;margin-bottom:8px;">
         <button type="button" class="sub-btn" id="ytChannelSearchBtn" style="flex:1;background:#2563eb;color:#fff;border-color:#2563eb;">YouTubeで検索 / 追加</button>
@@ -557,7 +605,8 @@
 
   <script>
     const GAS_URL = "https://script.google.com/macros/s/AKfycbzNej-Jd7GAfbGlTjBFtqbNJN6LGDCqtk5N8Js0TeO_EB5Agfeq2_tENdQaJP4i3PGg/exec";
-    const MAX_SELECT = 3;
+    const MAX_SELECT = 5;
+    const BATCH_SIZE = 2; // 1回あたりのPOST本数（GAS側MAX_POST_VIDEOS: 5以内）
     const REQUEST_TIMEOUT_MS = 90000;
 
     let poolVideos = [];
@@ -567,12 +616,14 @@
     const reviewDecisions = {};
     let retryQueue = [];
     let favChannels = [];
-   let ytSearchResultsList = [];
+    let ytSearchResultsList = [];
     let ytSearchMode = "search";
     let pinnedChannel = null;
     let isSubmitting = false;
+    let isEvacuating = false;
     let gaugeTimer = null;
     let currentPct = 0;
+    let failedBatchVideos = [];
 
     const gridEl = document.getElementById("grid");
     const statusEl = document.getElementById("status");
@@ -605,6 +656,9 @@
     const topBannerPct = document.getElementById("topBannerPct");
     const topGaugeFill = document.getElementById("topGaugeFill");
     const topBannerDetail = document.getElementById("topBannerDetail");
+    const bannerActions = document.getElementById("bannerActions");
+    const failedRetryBtn = document.getElementById("failedRetryBtn");
+    const evacuateStockBtn = document.getElementById("evacuateStockBtn");
     const bottomProgress = document.getElementById("bottomProgress");
     const bottomLabel = document.getElementById("bottomLabel");
     const bottomFill = document.getElementById("bottomFill");
@@ -647,19 +701,37 @@
       }
     }
 
+    function updateFailedRetryButton() {
+      const count = failedBatchVideos.length;
+      failedRetryBtn.textContent = `失敗した動画を再送 (${count})`;
+      failedRetryBtn.disabled = isSubmitting || isEvacuating || count === 0;
+
+      evacuateStockBtn.textContent = `ストックへ退避 (${count})`;
+      evacuateStockBtn.disabled = isSubmitting || isEvacuating || count === 0;
+
+      if (count > 0 && !isSubmitting) {
+        bannerActions.classList.add("show");
+      } else {
+        bannerActions.classList.remove("show");
+      }
+    }
+
     function showResult(type, title, detail = "", pct = null) {
       topBanner.className = "banner show " + type;
       topBannerTitle.textContent = title;
       topBannerDetail.textContent = detail;
       bottomProgress.className = "bottom-progress show " + type;
       if (pct !== null) setGauge(pct);
+      updateFailedRetryButton();
     }
 
     function clearResult() {
       stopGaugeTimer();
+      failedBatchVideos = [];
       topBanner.className = "banner";
       topBannerTitle.textContent = "";
       topBannerDetail.textContent = "";
+      bannerActions.classList.remove("show");
       bottomProgress.className = "bottom-progress";
       setGauge(0);
     }
@@ -709,6 +781,14 @@
       } finally {
         clearTimeout(timer);
       }
+    }
+
+    function chunkArray(arr, size) {
+      const chunks = [];
+      for (let i = 0; i < arr.length; i += size) {
+        chunks.push(arr.slice(i, i + size));
+      }
+      return chunks;
     }
 
     async function loadStockAndRetryMeta() {
@@ -795,7 +875,7 @@
         `;
 
         const toggleSelect = () => {
-          if (isSubmitting) return;
+          if (isSubmitting || isEvacuating) return;
           clearResult();
           const current = selectedOrder.indexOf(v.videoId);
           if (current !== -1) {
@@ -825,7 +905,7 @@
         const favBtn = card.querySelector(".fav-ch-btn");
         favBtn.addEventListener("click", async (ev) => {
           ev.stopPropagation();
-          if (isSubmitting) return;
+          if (isSubmitting || isEvacuating) return;
           const active = isFavChannel(v.channelId, v.channelTitle);
           favBtn.disabled = true;
           try {
@@ -848,7 +928,7 @@
         const stockBtn = card.querySelector(".stock-btn");
         stockBtn.addEventListener("click", async (ev) => {
           ev.stopPropagation();
-          if (stocked || isSubmitting) return;
+          if (stocked || isSubmitting || isEvacuating) return;
           stockBtn.disabled = true;
           stockBtn.textContent = "追加中...";
           try {
@@ -870,7 +950,7 @@
 
     function updateBar() {
       countEl.textContent = `${selectedOrder.length} / ${MAX_SELECT} 選択中`;
-      submitBtn.disabled = isSubmitting || selectedOrder.length === 0;
+      submitBtn.disabled = isSubmitting || isEvacuating || selectedOrder.length === 0;
     }
 
     async function setPinnedChannel(ch) {
@@ -881,7 +961,7 @@
       renderFavModal();
     }
 
-        function renderYtSearchResults() {
+    function renderYtSearchResults() {
       ytSearchLabel.textContent = ytSearchMode === "direct" ? "直接指定チャンネル" : "YouTube検索結果";
       ytSearchResults.innerHTML = "";
       if (!Array.isArray(ytSearchResultsList) || ytSearchResultsList.length === 0) {
@@ -962,7 +1042,7 @@
       }
 
       if (favChannels.length === 0) {
-      favChannelList.innerHTML = `<div class="row-meta">登録済みチャンネルはありません。上の検索欄からYouTube検索または@ハンドルで追加できます。</div>`;
+        favChannelList.innerHTML = `<div class="row-meta">登録済みチャンネルはありません。上の検索欄からYouTube検索または@ハンドルで追加できます。</div>`;
         return;
       }
 
@@ -975,7 +1055,7 @@
         : favChannels;
 
       if (filtered.length === 0) {
-        favChannelList.innerHTML = `<div class="row-meta">登録済みの中に「${escapeText(favSearchInput.value)}」はありません。「YouTubeで新規検索」を押して探せます。</div>`;
+        favChannelList.innerHTML = `<div class="row-meta">登録済みの中に「${escapeText(favSearchInput.value)}」はありません。「YouTubeで検索 / 追加」を押して探せます。</div>`;
         return;
       }
 
@@ -1021,14 +1101,14 @@
       });
     }
 
-        ytChannelSearchBtn.addEventListener("click", async () => {
+    ytChannelSearchBtn.addEventListener("click", async () => {
       const q = String(favSearchInput.value || "").trim();
       ytSearchSection.style.display = "block";
       if (!q) {
         ytSearchResults.innerHTML = `<div class="row-meta">チャンネル名、@ハンドル、URL、またはUC...IDを入力してください。</div>`;
         return;
       }
-            ytChannelSearchBtn.disabled = true;
+      ytChannelSearchBtn.disabled = true;
       ytChannelSearchBtn.textContent = "検索中...";
       ytSearchResults.innerHTML = `<div class="row-meta">YouTubeを確認中...</div>`;
       try {
@@ -1045,7 +1125,8 @@
         ytChannelSearchBtn.disabled = false;
         ytChannelSearchBtn.textContent = "YouTubeで検索 / 追加";
       }
-          });
+    });
+
     function renderStockModal() {
       stockReviewList.innerHTML = "";
       warningVideos.forEach(v => {
@@ -1091,31 +1172,51 @@
     }
 
     async function runRetryVideos(targets) {
-      if (!targets || targets.length === 0 || isSubmitting) return;
+      if (!targets || targets.length === 0 || isSubmitting || isEvacuating) return;
       retryModal.classList.remove("open");
       isSubmitting = true;
       updateBar();
-      setGauge(15);
-      showResult("work", "本編要約を再試行中...", `${targets.length}本を処理しています`, 15);
-      try {
-        const json = await postGas({ action: "retry_videos", videos: targets.slice(0, MAX_SELECT) });
-        if (!json.ok && Number(json.savedCount || 0) === 0) {
-          throw new Error(json.message || "再試行でも本編要約を取得できませんでした。");
+
+      const batches = chunkArray(targets.slice(0, MAX_SELECT), BATCH_SIZE);
+      let totalSaved = 0;
+      let totalSkipped = 0;
+      const skippedNames = [];
+      const errors = [];
+
+      for (let i = 0; i < batches.length; i++) {
+        const batch = batches[i];
+        const basePct = Math.round((i / batches.length) * 90) + 5;
+        showResult("work", `本編要約を再試行中（${i + 1}/${batches.length}）...`, `${batch.length}本を処理しています`, basePct);
+        try {
+          const json = await postGas({ action: "retry_videos", videos: batch });
+          if (!json.ok && Number(json.savedCount || 0) === 0) {
+            throw new Error(json.message || "再試行でも本編要約を取得できませんでした。");
+          }
+          totalSaved += Number(json.savedCount || 0);
+          const skippedList = Array.isArray(json.skipped) ? json.skipped : [];
+          totalSkipped += Number(json.skippedCount ?? skippedList.length);
+          skippedList.forEach(s => skippedNames.push(`・${s.title || s.videoId}`));
+        } catch (err) {
+          errors.push(`バッチ${i + 1}: ${err && err.message ? err.message : String(err)}`);
         }
-        await loadStockAndRetryMeta();
-        const saved = Number(json.savedCount || 0);
-        const skipped = Number(json.skippedCount || 0);
-        if (skipped > 0) {
-          showResult("warn", `再試行完了：${saved}本保存 / ${skipped}本はキューに残留`, "時間をおいて再度お試しください。", 100);
-        } else {
-          showResult("ok", `再試行完了：${saved}本を本編要約で保存しました`, "要約ウィジェットを更新して確認してください。", 100);
-        }
-      } catch (err) {
-        showResult("err", "再試行エラー", err && err.message ? err.message : String(err), 100);
-      } finally {
-        isSubmitting = false;
-        updateBar();
       }
+
+      await loadStockAndRetryMeta();
+
+      if (errors.length > 0 && totalSaved === 0) {
+        showResult("err", "再試行エラー", errors.join("\n"), 100);
+      } else if (totalSkipped > 0 || errors.length > 0) {
+        const detail = [
+          totalSkipped > 0 ? `キュー残留:\n${skippedNames.join("\n")}` : "",
+          errors.length > 0 ? errors.join("\n") : ""
+        ].filter(Boolean).join("\n");
+        showResult("warn", `再試行完了：${totalSaved}本保存 / ${totalSkipped}本残留`, detail, 100);
+      } else {
+        showResult("ok", `再試行完了：${totalSaved}本を本編要約で保存しました`, "要約ウィジェットを更新して確認してください。", 100);
+      }
+
+      isSubmitting = false;
+      updateBar();
     }
 
     favOpenBtn.addEventListener("click", () => {
@@ -1166,8 +1267,179 @@
     document.getElementById("retryCloseBtn").addEventListener("click", () => retryModal.classList.remove("open"));
     document.getElementById("retryAllBtn").addEventListener("click", () => runRetryVideos(retryQueue));
 
+    async function executeSummarizeVideos(targets, options = {}) {
+      const isRetry = Boolean(options.isRetry);
+      if (!targets || targets.length === 0 || isSubmitting || isEvacuating) return;
+
+      isSubmitting = true;
+      submitBtn.disabled = true;
+      submitBtn.textContent = isRetry ? "再送中..." : "作成中...";
+      failedBatchVideos = [];
+      updateFailedRetryButton();
+
+      const startedAt = Date.now();
+      const batches = chunkArray(targets, BATCH_SIZE);
+      const savedAllIds = [];
+      const skippedAll = [];
+      const retryFailedVideos = [];
+      const errors = [];
+
+      for (let i = 0; i < batches.length; i++) {
+        const batch = batches[i];
+        const batchStartPct = Math.round((i / batches.length) * 90) + 5;
+        const batchCapPct = Math.min(95, Math.round(((i + 1) / batches.length) * 92));
+        setGauge(batchStartPct);
+        showResult(
+          "work",
+          `${isRetry ? "失敗分を再送中" : "要約を作成中"}（${i + 1}/${batches.length}バッチ）...`,
+          `${batch.length}本を送信しました（経過 0秒）`,
+          batchStartPct
+        );
+
+        stopGaugeTimer();
+        gaugeTimer = setInterval(() => {
+          const sec = Math.floor((Date.now() - startedAt) / 1000);
+          const next = currentPct < batchCapPct ? currentPct + 2 : batchCapPct;
+          const stage = next < batchStartPct + 15 ? "動画情報を取得中" : "Geminiで要約生成中";
+          setGauge(next);
+          showResult("work", `${stage}（${i + 1}/${batches.length}）...`, `${targets.length}本中 ${savedAllIds.length}本完了（経過 ${sec}秒）`, next);
+        }, 700);
+
+        try {
+          const json = await postGas({ videos: batch });
+          stopGaugeTimer();
+          const savedIds = Array.isArray(json.savedIds) ? json.savedIds : [];
+          const skippedList = Array.isArray(json.skipped) ? json.skipped : [];
+          if (json.ok === false && savedIds.length === 0 && skippedList.length === 0) {
+            throw new Error(json.message || json.error || "GAS側で保存に失敗しました。");
+          }
+          savedIds.forEach(id => {
+            savedAllIds.push(id);
+            stockIds.delete(id);
+          });
+          skippedList.forEach(s => skippedAll.push(s));
+
+          const accountedIds = new Set([
+            ...savedIds.map(String),
+            ...skippedList.map(s => String(s.videoId || ""))
+          ]);
+          batch.forEach(v => {
+            if (!accountedIds.has(String(v.videoId))) {
+              retryFailedVideos.push(v);
+            }
+          });
+        } catch (err) {
+          stopGaugeTimer();
+          const isAbort = err && err.name === "AbortError";
+          const msg = isAbort
+            ? `バッチ${i + 1}がタイムアウトしました（90秒）。`
+            : `バッチ${i + 1}: ${err && err.message ? err.message : String(err)}`;
+          errors.push(msg);
+          batch.forEach(v => retryFailedVideos.push(v));
+        }
+      }
+
+      stopGaugeTimer();
+      await loadStockAndRetryMeta();
+
+      const dedupFailed = [];
+      const seenFailed = new Set();
+      retryFailedVideos.forEach(v => {
+        const id = String(v.videoId || "");
+        if (!id || seenFailed.has(id) || savedAllIds.includes(id)) return;
+        seenFailed.add(id);
+        dedupFailed.push(v);
+      });
+      failedBatchVideos = dedupFailed;
+
+      const sec = ((Date.now() - startedAt) / 1000).toFixed(1);
+      const savedSet = new Set(savedAllIds);
+      for (let i = selectedOrder.length - 1; i >= 0; i--) {
+        if (savedSet.has(selectedOrder[i])) selectedOrder.splice(i, 1);
+      }
+      renderGrid();
+
+      isSubmitting = false;
+      submitBtn.textContent = "要約を作成";
+      updateBar();
+
+      if (errors.length > 0 && savedAllIds.length === 0) {
+        showResult("err", "要約の作成に失敗しました", errors.join("\n"), 100);
+      } else if (skippedAll.length > 0 || errors.length > 0) {
+        const skipNames = skippedAll.map(v => `・${v.title || v.videoId}`).join("\n");
+        const detail = [
+          skippedAll.length > 0 ? `本編取得不可のためスキップ:\n${skipNames}` : "",
+          errors.length > 0 ? errors.join("\n") : ""
+        ].filter(Boolean).join("\n");
+        showResult(
+          "warn",
+          `一部保存完了（${savedAllIds.length}本保存 / ${skippedAll.length}本は再試行キューへ）`,
+          detail,
+          100
+        );
+      } else {
+        failedBatchVideos = [];
+        showResult(
+          "ok",
+          `${isRetry ? "再送完了" : "要約が完了しました"}（${savedAllIds.length}本保存）`,
+          `所要時間 ${sec}秒。要約ウィジェットを更新して確認してください。`,
+          100
+        );
+      }
+    }
+
+    failedRetryBtn.addEventListener("click", () => {
+      if (failedBatchVideos.length === 0 || isSubmitting || isEvacuating) return;
+      executeSummarizeVideos(failedBatchVideos.slice(), { isRetry: true });
+    });
+
+    evacuateStockBtn.addEventListener("click", async () => {
+      if (failedBatchVideos.length === 0 || isSubmitting || isEvacuating) return;
+
+      const targets = failedBatchVideos.slice();
+      isEvacuating = true;
+      updateFailedRetryButton();
+      updateBar();
+      showResult("work", "ストックへ退避中...", `${targets.length}本を送信しています`, currentPct);
+
+      try {
+        const json = await postGas({ action: "stock_add", videos: targets }, 25000);
+        if (!json.ok) throw new Error(json.message || "ストック退避に失敗しました。");
+
+        const movedIds = new Set(targets.map(v => String(v.videoId)));
+        targets.forEach(v => { if (v && v.videoId) stockIds.add(String(v.videoId)); });
+
+        failedBatchVideos = failedBatchVideos.filter(v => !movedIds.has(String(v.videoId)));
+        for (let i = selectedOrder.length - 1; i >= 0; i--) {
+          if (movedIds.has(String(selectedOrder[i]))) selectedOrder.splice(i, 1);
+        }
+
+        await loadStockAndRetryMeta();
+        renderGrid();
+        updateBar();
+
+        showResult(
+          "ok",
+          `ストックへ退避しました（${targets.length}本）`,
+          "7日以上経過すると上部の整理バーから延長／削除できます。",
+          100
+        );
+      } catch (err) {
+        showResult(
+          "err",
+          "ストック退避エラー",
+          err && err.message ? err.message : String(err),
+          currentPct || 100
+        );
+      } finally {
+        isEvacuating = false;
+        updateFailedRetryButton();
+        updateBar();
+      }
+    });
+
     submitBtn.addEventListener("click", async () => {
-      if (selectedOrder.length === 0 || isSubmitting) return;
+      if (selectedOrder.length === 0 || isSubmitting || isEvacuating) return;
 
       const chosen = selectedOrder
         .map(id => poolVideos.find(v => v.videoId === id))
@@ -1185,79 +1457,7 @@
         }
       }
 
-      isSubmitting = true;
-      submitBtn.disabled = true;
-      submitBtn.textContent = "作成中...";
-
-      const startedAt = Date.now();
-      setGauge(8);
-      showResult("work", "要約を作成中...", `${chosen.length}本を送信しました（経過 0秒）`, 8);
-
-      stopGaugeTimer();
-      gaugeTimer = setInterval(() => {
-        const sec = Math.floor((Date.now() - startedAt) / 1000);
-        const cap = 92;
-        const next = currentPct < cap ? currentPct + (currentPct < 55 ? 4 : 1) : cap;
-        const stage = next < 35 ? "動画情報を取得中" : next < 75 ? "Geminiで要約生成中" : "保存処理の応答待ち";
-        setGauge(next);
-        showResult("work", `${stage}...`, `${chosen.length}本処理中（経過 ${sec}秒）`, next);
-      }, 650);
-
-      try {
-        const json = await postGas({ videos: chosen });
-        stopGaugeTimer();
-        const savedIds = Array.isArray(json.savedIds) ? json.savedIds : [];
-        const saved = Number(json.savedCount ?? savedIds.length);
-        const skippedList = Array.isArray(json.skipped) ? json.skipped : [];
-        const skippedCount = Number(json.skippedCount ?? skippedList.length);
-        const sec = ((Date.now() - startedAt) / 1000).toFixed(1);
-
-        savedIds.forEach(id => stockIds.delete(id));
-        await loadStockAndRetryMeta();
-
-        if (saved > 0 && skippedCount > 0) {
-          const skipNames = skippedList.map(v => `・${v.title || v.videoId}`).join("\n");
-          showResult(
-            "warn",
-            `一部保存完了（${saved}本保存 / ${skippedCount}本は再試行キューへ）`,
-            `本編取得不可のためスキップ:\n${skipNames}`,
-            100
-          );
-          selectedOrder.length = 0;
-          renderGrid();
-        } else if (json.ok === true && saved > 0) {
-          showResult(
-            "ok",
-            `要約が完了しました（${saved}本保存）`,
-            `所要時間 ${sec}秒。要約ウィジェットを更新して確認してください。`,
-            100
-          );
-          selectedOrder.length = 0;
-          renderGrid();
-        } else if (skippedCount > 0) {
-          const skipNames = skippedList.map(v => `・${v.title || v.videoId}`).join("\n");
-          showResult(
-            "warn",
-            `本編要約を取得できませんでした（${skippedCount}本をキュー登録）`,
-            `時間をおいて「再試行」ボタンまたは自動トリガーで再実行されます。\n${skipNames}`,
-            100
-          );
-        } else {
-          throw new Error(json.message || json.error || "GAS側で保存に失敗しました。");
-        }
-      } catch (err) {
-        stopGaugeTimer();
-        const isAbort = err && err.name === "AbortError";
-        const msg = isAbort
-          ? "タイムアウトしました（90秒）。本数を減らすかGASの実行ログを確認してください。"
-          : (err && err.message ? err.message : String(err));
-        showResult("err", "要約の作成に失敗しました", msg, currentPct || 100);
-      } finally {
-        stopGaugeTimer();
-        isSubmitting = false;
-        submitBtn.textContent = "要約を作成";
-        updateBar();
-      }
+      await executeSummarizeVideos(chosen, { isRetry: false });
     });
 
     reloadBtn.addEventListener("click", loadPool);
