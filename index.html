@@ -515,11 +515,10 @@
     }
     .search-input:focus { border-color: var(--accent); background: var(--surface); }
 
-    .pinned-bar {
+    .pinned-box {
       display: none;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
+      flex-direction: column;
+      gap: 6px;
       padding: 8px 10px;
       border-radius: 8px;
       background: var(--accent-soft);
@@ -529,8 +528,37 @@
       font-weight: 700;
       margin-bottom: 8px;
     }
-    .pinned-bar.show { display: flex; }
-    .pinned-bar button {
+    .pinned-box.show { display: flex; }
+    .pinned-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .pinned-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .pinned-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--surface);
+      border: 1px solid #C6D3E1;
+      border-radius: 999px;
+      padding: 3px 9px;
+      font-size: 11px;
+    }
+    .pinned-chip button {
+      border: none;
+      background: transparent;
+      color: var(--err);
+      font-weight: 700;
+      cursor: pointer;
+      padding: 0;
+    }
+    .pinned-header button {
       border: 1px solid var(--rule);
       background: var(--surface);
       color: var(--accent);
@@ -627,14 +655,17 @@
   <div class="modal-backdrop" id="favModal">
     <div class="modal">
       <h2>お気に入りチャンネル管理</h2>
-      <div class="modal-sub">登録済み絞り込みのほか、チャンネル名・@ハンドル・URL・UC...IDから追加できます（最大100件）。</div>
+      <div class="modal-sub">登録済み絞り込みのほか、チャンネル名・@ハンドル・URL・UC...IDから追加できます（最大100件／優先は最大3件）。</div>
       <input class="search-input" id="favSearchInput" type="search" placeholder="チャンネル名 / @handle / URL / UC..." />
       <div style="display:flex;gap:6px;margin-bottom:8px;">
         <button type="button" class="sub-btn" id="ytChannelSearchBtn" style="flex:1;background:var(--accent);color:var(--surface);border-color:var(--accent);">YouTubeで検索 / 追加</button>
       </div>
-      <div class="pinned-bar" id="pinnedBar">
-        <span id="pinnedBarText"></span>
-        <button type="button" id="pinnedClearBtn">優先解除</button>
+      <div class="pinned-box" id="pinnedBar">
+        <div class="pinned-header">
+          <span id="pinnedBarText"></span>
+          <button type="button" id="pinnedClearBtn">すべて解除</button>
+        </div>
+        <div class="pinned-chips" id="pinnedChips"></div>
       </div>
       <div id="ytSearchSection" style="display:none;">
         <div class="section-label" id="ytSearchLabel">YouTube検索結果</div>
@@ -679,6 +710,7 @@
     const MAX_SELECT = 5;
     const BATCH_SIZE = 2;
     const REQUEST_TIMEOUT_MS = 90000;
+    const PINNED_LIMIT = 3;
 
     let poolVideos = [];
     const selectedOrder = [];
@@ -689,7 +721,7 @@
     let favChannels = [];
     let ytSearchResultsList = [];
     let ytSearchMode = "search";
-    let pinnedChannel = null;
+    let pinnedChannels = [];
     let isSubmitting = false;
     let isEvacuating = false;
     let gaugeTimer = null;
@@ -712,6 +744,7 @@
     const ytSearchResults = document.getElementById("ytSearchResults");
     const pinnedBar = document.getElementById("pinnedBar");
     const pinnedBarText = document.getElementById("pinnedBarText");
+    const pinnedChips = document.getElementById("pinnedChips");
     const pinnedClearBtn = document.getElementById("pinnedClearBtn");
     const favChannelList = document.getElementById("favChannelList");
     const stockWarnStrip = document.getElementById("stockWarnStrip");
@@ -734,6 +767,16 @@
     const bottomLabel = document.getElementById("bottomLabel");
     const bottomFill = document.getElementById("bottomFill");
 
+    function normalizePinnedList(json) {
+      if (Array.isArray(json && json.pinnedChannels)) {
+        return json.pinnedChannels.slice(0, PINNED_LIMIT);
+      }
+      if (json && json.pinnedChannel) {
+        return [json.pinnedChannel];
+      }
+      return [];
+    }
+
     function isLikelyFallbackCandidate(v) {
       if (!v || typeof v !== "object") return false;
       if (v.sourceMode === "fallback_description" || v.descriptionOnly === true) return true;
@@ -748,13 +791,18 @@
       );
     }
 
-    function isPinnedChannel(ch) {
-      if (!ch || !pinnedChannel) return false;
-      if (pinnedChannel.channelId && ch.channelId) return pinnedChannel.channelId === ch.channelId;
-      if (pinnedChannel.channelTitle && ch.channelTitle) {
-        return String(pinnedChannel.channelTitle).toLowerCase() === String(ch.channelTitle).toLowerCase();
+    function isSameCh(a, b) {
+      if (!a || !b) return false;
+      if (a.channelId && b.channelId) return String(a.channelId) === String(b.channelId);
+      if (a.channelTitle && b.channelTitle) {
+        return String(a.channelTitle).toLowerCase() === String(b.channelTitle).toLowerCase();
       }
       return false;
+    }
+
+    function isPinnedChannel(ch) {
+      if (!ch || pinnedChannels.length === 0) return false;
+      return pinnedChannels.some(p => isSameCh(p, ch));
     }
 
     function setGauge(pct) {
@@ -816,12 +864,11 @@
     function updateMetaAndBadges(dateStr) {
       const d = dateStr || metaEl.dataset.date || "";
       if (dateStr) metaEl.dataset.date = dateStr;
-      const pinSuffix = pinnedChannel && (pinnedChannel.channelTitle || pinnedChannel.channelId)
-        ? ` · 優先:${pinnedChannel.channelTitle || pinnedChannel.channelId}`
-        : "";
+      const pinNames = pinnedChannels.map(c => c.channelTitle || c.channelId).filter(Boolean);
+      const pinSuffix = pinNames.length > 0 ? ` · 優先(${pinNames.length}/3):${pinNames.join("・")}` : "";
       metaEl.textContent = `${d} · 全${poolVideos.length}件 · ストック${stockIds.size}件${pinSuffix}`;
       favOpenBtn.textContent = `★ (${favChannels.length})`;
-      favOpenBtn.className = "sub-btn" + (pinnedChannel ? " pinned" : "");
+      favOpenBtn.className = "sub-btn" + (pinnedChannels.length > 0 ? " pinned" : "");
       retryOpenBtn.textContent = `再試行 (${retryQueue.length})`;
       retryOpenBtn.className = "sub-btn" + (retryQueue.length > 0 ? " alert" : "");
 
@@ -878,7 +925,7 @@
         warningVideos = Array.isArray(stockJson.warningVideos) ? stockJson.warningVideos : [];
         retryQueue = Array.isArray(retryJson.videos) ? retryJson.videos : [];
         favChannels = Array.isArray(favJson.channels) ? favJson.channels : [];
-        pinnedChannel = favJson.pinnedChannel || null;
+        pinnedChannels = normalizePinnedList(favJson);
         updateMetaAndBadges();
       } catch (_) {}
     }
@@ -923,6 +970,8 @@
         const risky = isLikelyFallbackCandidate(v);
         const stocked = stockIds.has(v.videoId);
         const favActive = isFavChannel(v.channelId, v.channelTitle);
+        const pinnedActive = isPinnedChannel(v);
+        const genreLabel = pinnedActive ? "★優先" : (v.genre || "教養");
 
         const card = document.createElement("div");
         card.className = "card" + (isSelected ? " selected" : "") + (risky ? " risky" : "");
@@ -935,7 +984,7 @@
             ${v.durationLabel ? `<span class="duration-tag">${escapeText(v.durationLabel)}</span>` : ""}
           </div>
           <div class="body">
-            <span class="genre ${v.isFavoriteChannel || favActive ? "fav" : ""}">${escapeText(v.genre || "教養")}</span>
+            <span class="genre ${v.isFavoriteChannel || favActive || pinnedActive ? "fav" : ""}">${escapeText(genreLabel)}</span>
             <div class="title">${escapeText(v.title)}</div>
             <div class="ch-row">
               <div class="ch">${escapeText(v.channelTitle || "")}</div>
@@ -985,8 +1034,8 @@
               : await postGas({ action: "channel_add", channel: { channelId: v.channelId, channelTitle: v.channelTitle } }, 20000);
             if (!json.ok) throw new Error(json.message || "更新に失敗しました。");
             favChannels = Array.isArray(json.channels) ? json.channels : [];
-            if (active && isPinnedChannel(v)) {
-              await setPinnedChannel(null);
+            if (active) {
+              pinnedChannels = normalizePinnedList(json);
             }
             updateMetaAndBadges();
             renderGrid();
@@ -1024,12 +1073,25 @@
       submitBtn.disabled = isSubmitting || isEvacuating || selectedOrder.length === 0;
     }
 
-    async function setPinnedChannel(ch) {
-      const json = await postGas({ action: "channel_pin", channel: ch || null }, 20000);
+    async function togglePinnedChannel(ch, options = {}) {
+      const forceMode = options.mode;
+      const already = isPinnedChannel(ch);
+      if (!forceMode && !already && pinnedChannels.length >= PINNED_LIMIT && !options.allowEvict) {
+        throw new Error(`優先チャンネルは最大${PINNED_LIMIT}件までです。既存の優先チャンネルを解除してから追加してください。`);
+      }
+      const payload = forceMode === "clear"
+        ? { action: "channel_pin", mode: "clear", channel: null }
+        : {
+            action: "channel_pin",
+            mode: forceMode || (already ? "remove" : "toggle"),
+            channel: ch || null
+          };
+      const json = await postGas(payload, 20000);
       if (!json.ok) throw new Error(json.message || "優先設定に失敗しました。");
-      pinnedChannel = json.pinnedChannel || null;
+      pinnedChannels = normalizePinnedList(json);
       updateMetaAndBadges();
       renderFavModal();
+      renderGrid();
     }
 
     function renderYtSearchResults() {
@@ -1077,8 +1139,8 @@
         row.querySelector(".pin-add-btn").onclick = async () => {
           try {
             if (pinned) {
-              await setPinnedChannel(null);
-              showResult("ok", "優先チャンネルを解除しました", "", 100);
+              await togglePinnedChannel({ channelId: c.channelId, channelTitle: c.channelTitle }, { mode: "remove" });
+              showResult("ok", `「${c.channelTitle}」の優先を解除しました`, "", 100);
               return;
             }
             if (!already) {
@@ -1086,8 +1148,7 @@
               if (!added.ok) throw new Error(added.message || "登録に失敗しました。");
               favChannels = Array.isArray(added.channels) ? added.channels : [];
             }
-            await setPinnedChannel({ channelId: c.channelId, channelTitle: c.channelTitle });
-            renderGrid();
+            await togglePinnedChannel({ channelId: c.channelId, channelTitle: c.channelTitle }, { mode: "toggle" });
             showResult("ok", `「${c.channelTitle}」を登録して優先に設定しました`, "", 100);
           } catch (err) {
             showResult("err", "登録＋優先エラー", err && err.message ? err.message : String(err), 100);
@@ -1100,9 +1161,26 @@
 
     function renderFavModal() {
       favChannelList.innerHTML = "";
-      if (pinnedChannel && (pinnedChannel.channelTitle || pinnedChannel.channelId)) {
+      pinnedChips.innerHTML = "";
+
+      if (pinnedChannels.length > 0) {
         pinnedBar.classList.add("show");
-        pinnedBarText.textContent = `優先中: ${pinnedChannel.channelTitle || pinnedChannel.channelId}`;
+        pinnedBarText.textContent = `優先中（${pinnedChannels.length} / ${PINNED_LIMIT}件）`;
+        pinnedChannels.forEach(ch => {
+          const chip = document.createElement("span");
+          chip.className = "pinned-chip";
+          const label = escapeText(ch.channelTitle || ch.channelId);
+          chip.innerHTML = `<span>${label}</span><button type="button" title="解除">×</button>`;
+          chip.querySelector("button").onclick = async () => {
+            try {
+              await togglePinnedChannel(ch, { mode: "remove" });
+              showResult("ok", `「${ch.channelTitle || ch.channelId}」の優先を解除しました`, "", 100);
+            } catch (err) {
+              showResult("err", "優先解除エラー", err && err.message ? err.message : String(err), 100);
+            }
+          };
+          pinnedChips.appendChild(chip);
+        });
       } else {
         pinnedBar.classList.remove("show");
         pinnedBarText.textContent = "";
@@ -1147,7 +1225,8 @@
         `;
         row.querySelector(".pin-btn").onclick = async () => {
           try {
-            await setPinnedChannel(pinned ? null : { channelId: c.channelId, channelTitle: c.channelTitle });
+            const nextMode = pinned ? "remove" : "toggle";
+            await togglePinnedChannel({ channelId: c.channelId, channelTitle: c.channelTitle }, { mode: nextMode });
             showResult("ok", pinned ? "優先チャンネルを解除しました" : `「${c.channelTitle || c.channelId}」を優先に設定しました`, "", 100);
           } catch (err) {
             showResult("err", "優先設定エラー", err && err.message ? err.message : String(err), 100);
@@ -1158,9 +1237,7 @@
             const json = await postGas({ action: "channel_remove", channelId: c.channelId, channelTitle: c.channelTitle }, 20000);
             if (!json.ok) throw new Error(json.message || "解除に失敗しました。");
             favChannels = Array.isArray(json.channels) ? json.channels : [];
-            if (isPinnedChannel(c)) {
-              await setPinnedChannel(null);
-            }
+            pinnedChannels = normalizePinnedList(json);
             updateMetaAndBadges();
             renderFavModal();
             renderGrid();
@@ -1302,8 +1379,8 @@
     favSearchInput.addEventListener("input", renderFavModal);
     pinnedClearBtn.addEventListener("click", async () => {
       try {
-        await setPinnedChannel(null);
-        showResult("ok", "優先チャンネルを解除しました", "", 100);
+        await togglePinnedChannel(null, { mode: "clear" });
+        showResult("ok", "優先チャンネルをすべて解除しました", "", 100);
       } catch (err) {
         showResult("err", "優先解除エラー", err && err.message ? err.message : String(err), 100);
       }
