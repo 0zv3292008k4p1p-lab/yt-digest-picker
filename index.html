@@ -44,7 +44,7 @@
     }
 
     body {
-      padding: 0 14px calc(156px + var(--safe-bottom));
+      padding: 0 14px calc(168px + var(--safe-bottom));
       background: linear-gradient(180deg, var(--surface) 0%, var(--paper) 220px);
       min-height: 100vh;
     }
@@ -82,8 +82,10 @@
 
     .header-actions {
       display: flex;
-      gap: 6px;
+      gap: 5px;
       flex-shrink: 0;
+      flex-wrap: wrap;
+      justify-content: flex-end;
     }
 
     .sub-btn {
@@ -91,8 +93,8 @@
       background: var(--surface);
       color: var(--ink);
       border-radius: 8px;
-      padding: 7px 9px;
-      font-size: 11.5px;
+      padding: 6px 8px;
+      font-size: 11px;
       font-weight: 700;
       cursor: pointer;
       white-space: nowrap;
@@ -211,6 +213,18 @@
     .banner.warn .retry-failed-btn { background: var(--warn); }
     .retry-failed-btn:disabled { opacity: 0.55; cursor: not-allowed; }
 
+    .async-fallback-btn {
+      border: 1px solid #B8C8DA;
+      border-radius: 8px;
+      background: var(--surface);
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 8px 13px;
+      cursor: pointer;
+    }
+    .async-fallback-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
     .evacuate-stock-btn {
       border: 1px solid #B7D1D8;
       border-radius: 8px;
@@ -322,7 +336,13 @@
       pointer-events: none;
     }
 
-    .body { padding: 8px 9px 10px; flex: 1; display: flex; flex-direction: column; }
+    .body {
+      padding: 8px 9px 10px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
 
     .genre {
       display: inline-block;
@@ -332,7 +352,6 @@
       background: var(--accent-soft);
       padding: 2px 7px;
       border-radius: 4px;
-      margin-bottom: 5px;
       align-self: flex-start;
     }
     .genre.fav {
@@ -356,7 +375,6 @@
       align-items: center;
       justify-content: space-between;
       gap: 4px;
-      margin-top: 4px;
     }
     .ch {
       font-size: 10.5px;
@@ -380,7 +398,6 @@
 
     .stock-btn {
       margin-top: auto;
-      margin-top: 8px;
       border: 1px solid var(--rule);
       border-radius: 7px;
       background: var(--paper);
@@ -448,24 +465,37 @@
     .bottom-progress.warn .mini-fill { background: var(--warn); }
     .bottom-progress.err .mini-fill { background: var(--err); }
 
-    .bar { display: flex; align-items: center; gap: 10px; }
+    .bar { display: flex; align-items: center; gap: 8px; }
     .count {
       font-family: ui-monospace, Menlo, monospace;
-      font-size: 13.5px;
+      font-size: 13px;
       font-weight: 700;
       flex: 1;
       font-variant-numeric: tabular-nums;
     }
+    .enqueue-btn {
+      border: 1px solid var(--accent);
+      border-radius: 9px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 11px 12px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .enqueue-btn:disabled { opacity: 0.5; cursor: not-allowed; }
     .submit-btn {
       border: none;
       border-radius: 9px;
       background: var(--accent);
       color: var(--surface);
-      font-size: 13.5px;
+      font-size: 13px;
       font-weight: 700;
-      padding: 11px 18px;
+      padding: 11px 16px;
       cursor: pointer;
-      min-width: 122px;
+      min-width: 106px;
+      white-space: nowrap;
     }
     .submit-btn:disabled { background: #A1A1AA; cursor: not-allowed; }
 
@@ -481,7 +511,7 @@
     .modal-backdrop.open { display: block; }
 
     .modal {
-      max-width: 540px;
+      max-width: 580px;
       margin: 24px auto;
       background: var(--surface);
       border: 1px solid var(--rule);
@@ -495,6 +525,28 @@
       font-weight: 600;
     }
     .modal-sub { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+    .filter-tabs {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .filter-tab {
+      flex: 1;
+      border: 1px solid var(--rule);
+      border-radius: 8px;
+      background: var(--paper);
+      color: var(--muted);
+      padding: 7px 8px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      font-variant-numeric: tabular-nums;
+    }
+    .filter-tab.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
     .section-label {
       font-size: 11px;
       font-weight: 700;
@@ -577,8 +629,72 @@
       padding: 10px;
       margin-top: 8px;
     }
+    .row-card.is-read-card {
+      opacity: 0.78;
+      background: #F4F4F5;
+    }
     .row-title { font-size: 12.5px; font-weight: 700; line-height: 1.4; }
     .row-meta { font-size: 11px; color: var(--muted); margin-top: 4px; }
+    .row-summary {
+      font-size: 11.5px;
+      line-height: 1.55;
+      color: var(--ink);
+      margin-top: 6px;
+      white-space: pre-wrap;
+      max-height: 180px;
+      overflow: auto;
+      background: var(--surface);
+      border: 1px solid var(--rule);
+      border-radius: 7px;
+      padding: 8px;
+    }
+    .transcript-box {
+      margin-top: 6px;
+      background: var(--surface);
+      border: 1px solid var(--rule);
+      border-radius: 7px;
+      overflow: hidden;
+    }
+    .transcript-summary {
+      list-style: none;
+      cursor: pointer;
+      padding: 7px 9px;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--accent);
+      background: var(--accent-soft);
+      user-select: none;
+    }
+    .transcript-summary::-webkit-details-marker { display: none; }
+    .transcript-toolbar {
+      display: flex;
+      justify-content: flex-end;
+      padding: 6px 9px 0;
+    }
+    .transcript-copy-btn {
+      border: 1px solid #B8C8DA;
+      border-radius: 6px;
+      background: var(--paper);
+      color: var(--accent);
+      padding: 4px 9px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .transcript-copy-btn.copied {
+      border-color: #A7F3D0;
+      background: var(--ok-soft);
+      color: var(--ok);
+    }
+    .transcript-body {
+      font-size: 11.5px;
+      line-height: 1.6;
+      color: var(--ink);
+      white-space: pre-wrap;
+      max-height: 240px;
+      overflow: auto;
+      padding: 6px 9px 9px;
+    }
     .row-actions { display: flex; gap: 8px; margin-top: 8px; }
     .row-actions button {
       flex: 1;
@@ -593,6 +709,11 @@
     }
     .row-actions button.keep.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
     .row-actions button.del.active { background: var(--err-soft); border-color: var(--err); color: var(--err); }
+    .row-actions button.read-toggle.is-read {
+      background: var(--ok-soft);
+      border-color: #A7F3D0;
+      color: var(--ok);
+    }
 
     .modal-footer { display: flex; gap: 8px; margin-top: 14px; }
     .modal-footer button {
@@ -614,6 +735,8 @@
     </div>
     <div class="header-actions">
       <button class="sub-btn" id="favOpenBtn" type="button">★ (0)</button>
+      <button class="sub-btn" id="bookmarkOpenBtn" type="button">保存済 (0)</button>
+      <button class="sub-btn" id="jobOpenBtn" type="button" style="display:none;">ジョブ結果</button>
       <button class="sub-btn" id="retryOpenBtn" type="button">再試行 (0)</button>
       <button class="sub-btn" id="reloadBtn" type="button">再読込</button>
     </div>
@@ -633,6 +756,7 @@
     <div class="banner-detail" id="topBannerDetail"></div>
     <div class="banner-actions" id="bannerActions">
       <button type="button" class="retry-failed-btn" id="failedRetryBtn">失敗した動画を再送 (0)</button>
+      <button type="button" class="async-fallback-btn" id="asyncFallbackBtn">非同期キューへ切替 (0)</button>
       <button type="button" class="evacuate-stock-btn" id="evacuateStockBtn">ストックへ退避 (0)</button>
     </div>
   </div>
@@ -647,6 +771,7 @@
     </div>
     <div class="bar">
       <div class="count" id="count">0 / 5 選択中</div>
+      <button class="enqueue-btn" id="enqueueBtn" type="button" disabled>非同期で作成</button>
       <button class="submit-btn" id="submitBtn" type="button" disabled>要約を作成</button>
     </div>
   </div>
@@ -675,6 +800,35 @@
       <div id="favChannelList"></div>
       <div class="modal-footer">
         <button id="favCloseBtn" type="button" style="background:var(--rule);color:var(--ink);">閉じる</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 保存済みブックマークモーダル -->
+  <div class="modal-backdrop" id="bookmarkModal">
+    <div class="modal">
+      <h2>保存済みアーカイブ / ブックマーク</h2>
+      <div class="modal-sub">シートに退避された要約・読みやすい文字起こしを確認できます。</div>
+      <div class="filter-tabs" id="bookmarkFilterTabs" role="tablist" aria-label="既読フィルタ">
+        <button type="button" class="filter-tab active" data-filter="all" role="tab" aria-selected="true">すべて (0)</button>
+        <button type="button" class="filter-tab" data-filter="unread" role="tab" aria-selected="false">未読のみ (0)</button>
+        <button type="button" class="filter-tab" data-filter="read" role="tab" aria-selected="false">既読のみ (0)</button>
+      </div>
+      <div id="bookmarkList"></div>
+      <div class="modal-footer">
+        <button id="bookmarkCloseBtn" type="button" style="background:var(--rule);color:var(--ink);">閉じる</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 非同期ジョブ結果モーダル -->
+  <div class="modal-backdrop" id="jobModal">
+    <div class="modal">
+      <h2 id="jobModalTitle">非同期ジョブ結果</h2>
+      <div class="modal-sub" id="jobModalSub">完了した動画は保存済みブックマークへ退避できます。</div>
+      <div id="jobResultList"></div>
+      <div class="modal-footer">
+        <button id="jobCloseBtn" type="button" style="background:var(--rule);color:var(--ink);">閉じる</button>
       </div>
     </div>
   </div>
@@ -711,6 +865,8 @@
     const BATCH_SIZE = 2;
     const REQUEST_TIMEOUT_MS = 90000;
     const PINNED_LIMIT = 3;
+    const JOB_POLL_INTERVAL_MS = 6000;
+    const JOB_POLL_MAX_ATTEMPTS = 60;
 
     let poolVideos = [];
     const selectedOrder = [];
@@ -719,11 +875,16 @@
     const reviewDecisions = {};
     let retryQueue = [];
     let favChannels = [];
+    let bookmarksList = [];
+    let bookmarkFilter = "all";
+    let lastJobSnapshot = null;
     let ytSearchResultsList = [];
     let ytSearchMode = "search";
     let pinnedChannels = [];
     let isSubmitting = false;
     let isEvacuating = false;
+    let isPollingJob = false;
+    let jobPollTimer = null;
     let gaugeTimer = null;
     let currentPct = 0;
     let failedBatchVideos = [];
@@ -733,10 +894,20 @@
     const metaEl = document.getElementById("meta");
     const countEl = document.getElementById("count");
     const submitBtn = document.getElementById("submitBtn");
+    const enqueueBtn = document.getElementById("enqueueBtn");
     const reloadBtn = document.getElementById("reloadBtn");
     const retryOpenBtn = document.getElementById("retryOpenBtn");
+    const bookmarkOpenBtn = document.getElementById("bookmarkOpenBtn");
+    const jobOpenBtn = document.getElementById("jobOpenBtn");
     const favOpenBtn = document.getElementById("favOpenBtn");
     const favModal = document.getElementById("favModal");
+    const bookmarkModal = document.getElementById("bookmarkModal");
+    const bookmarkFilterTabs = document.getElementById("bookmarkFilterTabs");
+    const bookmarkList = document.getElementById("bookmarkList");
+    const jobModal = document.getElementById("jobModal");
+    const jobModalTitle = document.getElementById("jobModalTitle");
+    const jobModalSub = document.getElementById("jobModalSub");
+    const jobResultList = document.getElementById("jobResultList");
     const favSearchInput = document.getElementById("favSearchInput");
     const ytChannelSearchBtn = document.getElementById("ytChannelSearchBtn");
     const ytSearchSection = document.getElementById("ytSearchSection");
@@ -762,10 +933,15 @@
     const topBannerDetail = document.getElementById("topBannerDetail");
     const bannerActions = document.getElementById("bannerActions");
     const failedRetryBtn = document.getElementById("failedRetryBtn");
+    const asyncFallbackBtn = document.getElementById("asyncFallbackBtn");
     const evacuateStockBtn = document.getElementById("evacuateStockBtn");
     const bottomProgress = document.getElementById("bottomProgress");
     const bottomLabel = document.getElementById("bottomLabel");
     const bottomFill = document.getElementById("bottomFill");
+
+    function isBusy() {
+      return isSubmitting || isEvacuating || isPollingJob;
+    }
 
     function normalizePinnedList(json) {
       if (Array.isArray(json && json.pinnedChannels)) {
@@ -820,15 +996,26 @@
       }
     }
 
+    function stopJobPollTimer() {
+      if (jobPollTimer) {
+        clearTimeout(jobPollTimer);
+        jobPollTimer = null;
+      }
+      isPollingJob = false;
+    }
+
     function updateFailedRetryButton() {
       const count = failedBatchVideos.length;
       failedRetryBtn.textContent = `失敗した動画を再送 (${count})`;
-      failedRetryBtn.disabled = isSubmitting || isEvacuating || count === 0;
+      failedRetryBtn.disabled = isBusy() || count === 0;
+
+      asyncFallbackBtn.textContent = `非同期キューへ切替 (${count})`;
+      asyncFallbackBtn.disabled = isBusy() || count === 0;
 
       evacuateStockBtn.textContent = `ストックへ退避 (${count})`;
-      evacuateStockBtn.disabled = isSubmitting || isEvacuating || count === 0;
+      evacuateStockBtn.disabled = isBusy() || count === 0;
 
-      if (count > 0 && !isSubmitting) {
+      if (count > 0 && !isSubmitting && !isPollingJob) {
         bannerActions.classList.add("show");
       } else {
         bannerActions.classList.remove("show");
@@ -861,6 +1048,33 @@
       }[m]));
     }
 
+    async function copyTextToClipboard(text) {
+      const value = String(text || "");
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+        try {
+          await navigator.clipboard.writeText(value);
+          return true;
+        } catch (_) {}
+      }
+      const ta = document.createElement("textarea");
+      ta.value = value;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      ta.setSelectionRange(0, value.length);
+      let ok = false;
+      try {
+        ok = document.execCommand("copy");
+      } catch (_) {
+        ok = false;
+      } finally {
+        document.body.removeChild(ta);
+      }
+      return ok;
+    }
+
     function updateMetaAndBadges(dateStr) {
       const d = dateStr || metaEl.dataset.date || "";
       if (dateStr) metaEl.dataset.date = dateStr;
@@ -869,6 +1083,8 @@
       metaEl.textContent = `${d} · 全${poolVideos.length}件 · ストック${stockIds.size}件${pinSuffix}`;
       favOpenBtn.textContent = `★ (${favChannels.length})`;
       favOpenBtn.className = "sub-btn" + (pinnedChannels.length > 0 ? " pinned" : "");
+      bookmarkOpenBtn.textContent = `保存済 (${bookmarksList.length})`;
+      jobOpenBtn.style.display = lastJobSnapshot && Array.isArray(lastJobSnapshot.items) && lastJobSnapshot.items.length > 0 ? "inline-block" : "none";
       retryOpenBtn.textContent = `再試行 (${retryQueue.length})`;
       retryOpenBtn.className = "sub-btn" + (retryQueue.length > 0 ? " alert" : "");
 
@@ -911,14 +1127,16 @@
 
     async function loadStockAndRetryMeta() {
       try {
-        const [stockRes, retryRes, favRes] = await Promise.all([
+        const [stockRes, retryRes, favRes, bmRes] = await Promise.all([
           fetch(`${GAS_URL}?view=stock`, { cache: "no-store" }),
           fetch(`${GAS_URL}?view=retry`, { cache: "no-store" }),
-          fetch(`${GAS_URL}?view=channels`, { cache: "no-store" })
+          fetch(`${GAS_URL}?view=channels`, { cache: "no-store" }),
+          fetch(`${GAS_URL}?view=bookmarks`, { cache: "no-store" })
         ]);
         const stockJson = JSON.parse(await stockRes.text());
         const retryJson = JSON.parse(await retryRes.text());
         const favJson = JSON.parse(await favRes.text());
+        const bmJson = JSON.parse(await bmRes.text());
 
         stockIds.clear();
         (stockJson.videos || []).forEach(v => { if (v && v.videoId) stockIds.add(v.videoId); });
@@ -926,11 +1144,14 @@
         retryQueue = Array.isArray(retryJson.videos) ? retryJson.videos : [];
         favChannels = Array.isArray(favJson.channels) ? favJson.channels : [];
         pinnedChannels = normalizePinnedList(favJson);
+        bookmarksList = Array.isArray(bmJson.items) ? bmJson.items : [];
         updateMetaAndBadges();
       } catch (_) {}
     }
 
     async function loadPool() {
+      if (isBusy()) return;
+      stopJobPollTimer();
       clearResult();
       statusEl.style.display = "block";
       statusEl.textContent = "候補プールを取得中...";
@@ -995,7 +1216,7 @@
         `;
 
         const toggleSelect = () => {
-          if (isSubmitting || isEvacuating) return;
+          if (isBusy()) return;
           clearResult();
           const current = selectedOrder.indexOf(v.videoId);
           if (current !== -1) {
@@ -1025,7 +1246,7 @@
         const favBtn = card.querySelector(".fav-ch-btn");
         favBtn.addEventListener("click", async (ev) => {
           ev.stopPropagation();
-          if (isSubmitting || isEvacuating) return;
+          if (isBusy()) return;
           const active = isFavChannel(v.channelId, v.channelTitle);
           favBtn.disabled = true;
           try {
@@ -1048,7 +1269,7 @@
         const stockBtn = card.querySelector(".stock-btn");
         stockBtn.addEventListener("click", async (ev) => {
           ev.stopPropagation();
-          if (stocked || isSubmitting || isEvacuating) return;
+          if (stocked || isBusy()) return;
           stockBtn.disabled = true;
           stockBtn.textContent = "追加中...";
           try {
@@ -1069,8 +1290,12 @@
     }
 
     function updateBar() {
+      const disabled = isBusy() || selectedOrder.length === 0;
       countEl.textContent = `${selectedOrder.length} / ${MAX_SELECT} 選択中`;
-      submitBtn.disabled = isSubmitting || isEvacuating || selectedOrder.length === 0;
+      submitBtn.disabled = disabled;
+      enqueueBtn.disabled = disabled;
+      reloadBtn.disabled = isBusy();
+      updateFailedRetryButton();
     }
 
     async function togglePinnedChannel(ch, options = {}) {
@@ -1249,6 +1474,181 @@
       });
     }
 
+    function updateBookmarkFilterTabs() {
+      const allCount = bookmarksList.length;
+      const readCount = bookmarksList.filter(b => b && b.readingStatus === "read").length;
+      const unreadCount = allCount - readCount;
+      const labels = {
+        all: `すべて (${allCount})`,
+        unread: `未読のみ (${unreadCount})`,
+        read: `既読のみ (${readCount})`
+      };
+      bookmarkFilterTabs.querySelectorAll(".filter-tab").forEach(tab => {
+        const key = tab.dataset.filter;
+        const active = key === bookmarkFilter;
+        tab.classList.toggle("active", active);
+        tab.setAttribute("aria-selected", active ? "true" : "false");
+        if (labels[key]) tab.textContent = labels[key];
+      });
+    }
+
+    function renderBookmarkModal() {
+      updateBookmarkFilterTabs();
+      bookmarkList.innerHTML = "";
+      if (!Array.isArray(bookmarksList) || bookmarksList.length === 0) {
+        bookmarkList.innerHTML = `<div class="row-meta">保存済みブックマークはありません。</div>`;
+        return;
+      }
+
+      const filtered = bookmarksList.filter(item => {
+        const isRead = item && item.readingStatus === "read";
+        if (bookmarkFilter === "read") return isRead;
+        if (bookmarkFilter === "unread") return !isRead;
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        const emptyMsg = bookmarkFilter === "read"
+          ? "既読のブックマークはありません。"
+          : "未読のブックマークはありません。";
+        bookmarkList.innerHTML = `<div class="row-meta">${emptyMsg}</div>`;
+        return;
+      }
+
+      filtered.forEach(item => {
+        const isRead = item.readingStatus === "read";
+        const statusLabel = isRead ? "既読" : "未読";
+        const nextStatus = isRead ? "unread" : "read";
+        const transcript = String(item.readableTranscript || "").trim();
+        const row = document.createElement("div");
+        row.className = "row-card" + (isRead ? " is-read-card" : "");
+        row.innerHTML = `
+          <div class="row-title">${escapeText(item.title || item.videoId)}</div>
+          <div class="row-meta">${escapeText(item.channelTitle || "")}${item.durationLabel ? ` · ${escapeText(item.durationLabel)}` : ""} · ${statusLabel}</div>
+          ${item.summary ? `<div class="row-summary">${escapeText(item.summary)}</div>` : ""}
+          ${transcript ? `
+            <details class="transcript-box">
+              <summary class="transcript-summary">読みやすい文字起こしを表示</summary>
+              <div class="transcript-toolbar">
+                <button type="button" class="transcript-copy-btn">全文をコピー</button>
+              </div>
+              <div class="transcript-body">${escapeText(transcript)}</div>
+            </details>
+          ` : ""}
+          <div class="row-actions">
+            <button type="button" class="read-toggle ${isRead ? "is-read" : ""}">${isRead ? "未読に戻す" : "既読にする"}</button>
+            <button type="button" class="del-bm" style="color:var(--err);border-color:#FECACA;">削除</button>
+          </div>
+        `;
+        const copyBtn = row.querySelector(".transcript-copy-btn");
+        if (copyBtn) {
+          copyBtn.addEventListener("click", async (ev) => {
+            ev.preventDefault();
+            ev.stopPropagation();
+            const ok = await copyTextToClipboard(transcript);
+            if (ok) {
+              copyBtn.textContent = "コピー済み";
+              copyBtn.classList.add("copied");
+              showResult("ok", `「${item.title || item.videoId}」の文字起こしをコピーしました`, "", 100);
+              setTimeout(() => {
+                if (copyBtn.isConnected) {
+                  copyBtn.textContent = "全文をコピー";
+                  copyBtn.classList.remove("copied");
+                }
+              }, 1800);
+            } else {
+              showResult("err", "コピーエラー", "クリップボードへのアクセスに失敗しました。", 100);
+            }
+          });
+        }
+        row.querySelector(".read-toggle").onclick = async (ev) => {
+          const btn = ev.currentTarget;
+          btn.disabled = true;
+          try {
+            const json = await postGas({
+              action: "bookmark_toggle_read",
+              videoId: item.videoId,
+              readingStatus: nextStatus
+            }, 20000);
+            if (!json.ok) throw new Error(json.message || "既読状態の更新に失敗しました。");
+            item.readingStatus = json.readingStatus || nextStatus;
+            renderBookmarkModal();
+            showResult("ok", `「${item.title || item.videoId}」を${item.readingStatus === "read" ? "既読" : "未読"}にしました`, "", 100);
+          } catch (err) {
+            btn.disabled = false;
+            showResult("err", "既読切替エラー", err && err.message ? err.message : String(err), 100);
+          }
+        };
+        row.querySelector(".del-bm").onclick = async () => {
+          try {
+            const json = await postGas({ action: "bookmark_delete", videoId: item.videoId }, 20000);
+            if (!json.ok) throw new Error(json.message || "削除に失敗しました。");
+            await loadStockAndRetryMeta();
+            renderBookmarkModal();
+          } catch (err) {
+            showResult("err", "ブックマーク削除エラー", err && err.message ? err.message : String(err), 100);
+          }
+        };
+        bookmarkList.appendChild(row);
+      });
+    }
+
+    function renderJobModal() {
+      jobResultList.innerHTML = "";
+      const snap = lastJobSnapshot;
+      if (!snap || !Array.isArray(snap.items) || snap.items.length === 0) {
+        jobModalTitle.textContent = "非同期ジョブ結果";
+        jobModalSub.textContent = "表示できるジョブ結果はありません。";
+        return;
+      }
+      jobModalTitle.textContent = `非同期ジョブ結果（${snap.jobId || ""}）`;
+      jobModalSub.textContent = `状態: ${snap.status || "unknown"} · 完了した動画は保存済みブックマークへ退避できます。`;
+
+      const savedIds = new Set(bookmarksList.map(b => String(b.videoId || "")));
+      snap.items.forEach(item => {
+        const vid = String(item.videoId || "");
+        const isDone = item.status === "done";
+        const alreadySaved = savedIds.has(vid);
+        const row = document.createElement("div");
+        row.className = "row-card";
+        row.innerHTML = `
+          <div class="row-title">${escapeText(item.title || vid)}</div>
+          <div class="row-meta">状態: ${escapeText(item.status || "")}${item.error ? ` · ${escapeText(item.error)}` : ""}</div>
+          ${item.summary ? `<div class="row-summary">${escapeText(item.summary)}</div>` : ""}
+          <div class="row-actions">
+            <button type="button" class="save-bm" ${!isDone || alreadySaved ? "disabled" : ""}>${alreadySaved ? "保存済み" : "ブックマークに保存"}</button>
+          </div>
+        `;
+        row.querySelector(".save-bm").onclick = async (ev) => {
+          const btn = ev.currentTarget;
+          btn.disabled = true;
+          btn.textContent = "保存中...";
+          try {
+            const json = await postGas({
+              action: "bookmark_save",
+              video: {
+                videoId: vid,
+                title: item.title || vid,
+                channelTitle: item.channelTitle || "",
+                durationLabel: item.durationLabel || "",
+                summary: item.summary || "",
+                readableTranscript: item.readableTranscript || ""
+              }
+            }, 20000);
+            if (!json.ok) throw new Error(json.message || "ブックマーク保存に失敗しました。");
+            await loadStockAndRetryMeta();
+            renderJobModal();
+            showResult("ok", `「${item.title || vid}」を保存済みブックマークに追加しました`, "", 100);
+          } catch (err) {
+            btn.disabled = false;
+            btn.textContent = "ブックマークに保存";
+            showResult("err", "ブックマーク保存エラー", err && err.message ? err.message : String(err), 100);
+          }
+        };
+        jobResultList.appendChild(row);
+      });
+    }
+
     ytChannelSearchBtn.addEventListener("click", async () => {
       const q = String(favSearchInput.value || "").trim();
       ytSearchSection.style.display = "block";
@@ -1320,7 +1720,7 @@
     }
 
     async function runRetryVideos(targets) {
-      if (!targets || targets.length === 0 || isSubmitting || isEvacuating) return;
+      if (!targets || targets.length === 0 || isBusy()) return;
       retryModal.classList.remove("open");
       isSubmitting = true;
       updateBar();
@@ -1367,6 +1767,116 @@
       updateBar();
     }
 
+    async function enqueueAsyncJob(targets, options = {}) {
+      const clearFailedAfter = Boolean(options.clearFailedAfter);
+      if (!targets || targets.length === 0 || isBusy()) return;
+
+      isSubmitting = true;
+      enqueueBtn.textContent = "投入中...";
+      updateBar();
+      showResult("work", "非同期キューへ投入中...", `${targets.length}本を登録しています`, 15);
+
+      try {
+        const json = await postGas({
+          action: "enqueue_summarize",
+          videos: targets.slice(0, MAX_SELECT),
+          includeReadableTranscript: true
+        }, 25000);
+        if (!json.ok || !json.jobId) {
+          throw new Error(json.message || "非同期キューへの投入に失敗しました。");
+        }
+
+        const jobId = String(json.jobId);
+        lastJobSnapshot = { jobId, status: "queued", items: targets.map(v => ({ videoId: v.videoId, title: v.title, channelTitle: v.channelTitle, durationLabel: v.durationLabel, status: "queued" })) };
+        const targetIds = new Set(targets.map(v => String(v.videoId)));
+        for (let i = selectedOrder.length - 1; i >= 0; i--) {
+          if (targetIds.has(String(selectedOrder[i]))) selectedOrder.splice(i, 1);
+        }
+        if (clearFailedAfter) {
+          failedBatchVideos = failedBatchVideos.filter(v => !targetIds.has(String(v.videoId)));
+        }
+        renderGrid();
+        updateMetaAndBadges();
+
+        isSubmitting = false;
+        enqueueBtn.textContent = "非同期で作成";
+        isPollingJob = true;
+        updateBar();
+
+        showResult(
+          "work",
+          `非同期ジョブ受付完了（${jobId}）`,
+          "バックグラウンドで順次処理します。進捗を自動確認中...",
+          25
+        );
+        pollAsyncJob(jobId, 0);
+      } catch (err) {
+        isSubmitting = false;
+        enqueueBtn.textContent = "非同期で作成";
+        updateBar();
+        showResult("err", "非同期キュー投入エラー", err && err.message ? err.message : String(err), 100);
+      }
+    }
+
+    async function pollAsyncJob(jobId, attempt) {
+      if (!isPollingJob) return;
+      try {
+        const res = await fetch(`${GAS_URL}?view=job&id=${encodeURIComponent(jobId)}`, { cache: "no-store" });
+        const json = JSON.parse(await res.text());
+        if (json.ok && Array.isArray(json.items) && json.items.length > 0) {
+          lastJobSnapshot = { jobId, status: json.status || "running", items: json.items };
+          updateMetaAndBadges();
+          const total = json.items.length;
+          const doneCount = json.items.filter(it => it.status === "done" || it.status === "error").length;
+          const errCount = json.items.filter(it => it.status === "error").length;
+          const pct = Math.max(25, Math.min(98, Math.round((doneCount / total) * 95)));
+          const status = String(json.status || "running");
+
+          if (status === "completed" || status === "partial" || doneCount >= total) {
+            stopJobPollTimer();
+            await loadStockAndRetryMeta();
+            updateBar();
+            const okCount = total - errCount;
+            if (errCount > 0 && okCount === 0) {
+              showResult("err", `非同期ジョブ失敗（${jobId}）`, `${errCount}/${total}件でエラーが発生しました。`, 100);
+            } else if (errCount > 0) {
+              showResult("warn", `非同期ジョブ一部完了（${okCount}/${total}件保存）`, `${errCount}件は再試行キューへ送られました。「ジョブ結果」から保存できます。`, 100);
+            } else {
+              showResult("ok", `非同期ジョブ完了（${okCount}/${total}件保存）`, "「ジョブ結果」からブックマーク保存もできます。", 100);
+            }
+            return;
+          }
+
+          showResult(
+            "work",
+            `非同期処理中（${doneCount}/${total}件完了 · ${status}）`,
+            `ジョブID: ${jobId}（自動更新中）`,
+            pct
+          );
+        }
+      } catch (_) {}
+
+      if (attempt + 1 >= JOB_POLL_MAX_ATTEMPTS) {
+        stopJobPollTimer();
+        updateBar();
+        showResult(
+          "warn",
+          `非同期ジョブは継続中（${jobId}）`,
+          "ポーリング上限に達しました。時間をおいて「再読込」または「保存済」から確認してください。",
+          95
+        );
+        return;
+      }
+
+      jobPollTimer = setTimeout(() => pollAsyncJob(jobId, attempt + 1), JOB_POLL_INTERVAL_MS);
+    }
+
+    [favModal, bookmarkModal, jobModal, stockModal, retryModal].forEach(backdrop => {
+      backdrop.addEventListener("click", (ev) => {
+        if (ev.target === backdrop) backdrop.classList.remove("open");
+      });
+    });
+
     favOpenBtn.addEventListener("click", () => {
       favSearchInput.value = "";
       ytSearchResultsList = [];
@@ -1386,6 +1896,29 @@
       }
     });
     document.getElementById("favCloseBtn").addEventListener("click", () => favModal.classList.remove("open"));
+
+    bookmarkFilterTabs.querySelectorAll(".filter-tab").forEach(tab => {
+      tab.addEventListener("click", () => {
+        const nextFilter = tab.dataset.filter;
+        if (!nextFilter || nextFilter === bookmarkFilter) return;
+        bookmarkFilter = nextFilter;
+        renderBookmarkModal();
+      });
+    });
+
+    bookmarkOpenBtn.addEventListener("click", async () => {
+      bookmarkFilter = "all";
+      await loadStockAndRetryMeta();
+      renderBookmarkModal();
+      bookmarkModal.classList.add("open");
+    });
+    document.getElementById("bookmarkCloseBtn").addEventListener("click", () => bookmarkModal.classList.remove("open"));
+
+    jobOpenBtn.addEventListener("click", () => {
+      renderJobModal();
+      jobModal.classList.add("open");
+    });
+    document.getElementById("jobCloseBtn").addEventListener("click", () => jobModal.classList.remove("open"));
 
     stockReviewOpenBtn.addEventListener("click", () => {
       renderStockModal();
@@ -1417,13 +1950,12 @@
 
     async function executeSummarizeVideos(targets, options = {}) {
       const isRetry = Boolean(options.isRetry);
-      if (!targets || targets.length === 0 || isSubmitting || isEvacuating) return;
+      if (!targets || targets.length === 0 || isBusy()) return;
 
       isSubmitting = true;
-      submitBtn.disabled = true;
       submitBtn.textContent = isRetry ? "再送中..." : "作成中...";
       failedBatchVideos = [];
-      updateFailedRetryButton();
+      updateBar();
 
       const startedAt = Date.now();
       const batches = chunkArray(targets, BATCH_SIZE);
@@ -1537,16 +2069,20 @@
     }
 
     failedRetryBtn.addEventListener("click", () => {
-      if (failedBatchVideos.length === 0 || isSubmitting || isEvacuating) return;
+      if (failedBatchVideos.length === 0 || isBusy()) return;
       executeSummarizeVideos(failedBatchVideos.slice(), { isRetry: true });
     });
 
+    asyncFallbackBtn.addEventListener("click", () => {
+      if (failedBatchVideos.length === 0 || isBusy()) return;
+      enqueueAsyncJob(failedBatchVideos.slice(), { clearFailedAfter: true });
+    });
+
     evacuateStockBtn.addEventListener("click", async () => {
-      if (failedBatchVideos.length === 0 || isSubmitting || isEvacuating) return;
+      if (failedBatchVideos.length === 0 || isBusy()) return;
 
       const targets = failedBatchVideos.slice();
       isEvacuating = true;
-      updateFailedRetryButton();
       updateBar();
       showResult("work", "ストックへ退避中...", `${targets.length}本を送信しています`, currentPct);
 
@@ -1581,13 +2117,20 @@
         );
       } finally {
         isEvacuating = false;
-        updateFailedRetryButton();
         updateBar();
       }
     });
 
+    enqueueBtn.addEventListener("click", () => {
+      if (selectedOrder.length === 0 || isBusy()) return;
+      const chosen = selectedOrder
+        .map(id => poolVideos.find(v => v.videoId === id))
+        .filter(Boolean);
+      enqueueAsyncJob(chosen, { clearFailedAfter: false });
+    });
+
     submitBtn.addEventListener("click", async () => {
-      if (selectedOrder.length === 0 || isSubmitting || isEvacuating) return;
+      if (selectedOrder.length === 0 || isBusy()) return;
 
       const chosen = selectedOrder
         .map(id => poolVideos.find(v => v.videoId === id))
