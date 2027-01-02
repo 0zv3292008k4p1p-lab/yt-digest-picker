@@ -60,6 +60,7 @@
     cursor: pointer;
     white-space: nowrap;
   }
+  .sub-btn:disabled { opacity: 0.55; cursor: not-allowed; }
   .sub-btn.alert {
     border-color: var(--warn-line);
     background: var(--warn-bg);
@@ -387,6 +388,12 @@
   }
   .modal h2 { margin: 0 0 6px; font-size: 16px; }
   .modal-sub { font-size: 12.5px; color: var(--muted); margin-bottom: 10px; }
+  .section-label {
+    font-size: 11.5px;
+    font-weight: 800;
+    color: var(--muted);
+    margin: 12px 0 4px;
+  }
   .search-input {
     width: 100%;
     padding: 9px 11px;
@@ -501,12 +508,20 @@
   <div class="modal-backdrop" id="favModal">
     <div class="modal">
       <h2>お気に入りチャンネル管理</h2>
-      <div class="modal-sub">登録したチャンネルの動画が次回の候補プールに優先的に入ります（最大100件）。「優先」にすると要約表示で最優先になります。</div>
+      <div class="modal-sub">登録済みチャンネルの絞り込み・優先設定のほか、YouTubeから新しいチャンネルを検索して追加できます（最大100件）。</div>
       <input class="search-input" id="favSearchInput" type="search" placeholder="チャンネル名・IDで検索..." />
+      <div style="display:flex;gap:6px;margin-bottom:8px;">
+        <button type="button" class="sub-btn" id="ytChannelSearchBtn" style="flex:1;background:#2563eb;color:#fff;border-color:#2563eb;">YouTubeで新規検索</button>
+      </div>
       <div class="pinned-bar" id="pinnedBar">
         <span id="pinnedBarText"></span>
         <button type="button" id="pinnedClearBtn">優先解除</button>
       </div>
+      <div id="ytSearchSection" style="display:none;">
+        <div class="section-label">YouTube検索結果</div>
+        <div id="ytSearchResults"></div>
+      </div>
+      <div class="section-label">登録済みお気に入り</div>
       <div id="favChannelList"></div>
       <div class="modal-footer">
         <button id="favCloseBtn" type="button" style="background:#e2e8f0;color:#0f172a;">閉じる</button>
@@ -552,6 +567,7 @@
     const reviewDecisions = {};
     let retryQueue = [];
     let favChannels = [];
+    let ytSearchResultsList = [];
     let pinnedChannel = null;
     let isSubmitting = false;
     let gaugeTimer = null;
@@ -567,6 +583,9 @@
     const favOpenBtn = document.getElementById("favOpenBtn");
     const favModal = document.getElementById("favModal");
     const favSearchInput = document.getElementById("favSearchInput");
+    const ytChannelSearchBtn = document.getElementById("ytChannelSearchBtn");
+    const ytSearchSection = document.getElementById("ytSearchSection");
+    const ytSearchResults = document.getElementById("ytSearchResults");
     const pinnedBar = document.getElementById("pinnedBar");
     const pinnedBarText = document.getElementById("pinnedBarText");
     const pinnedClearBtn = document.getElementById("pinnedClearBtn");
@@ -860,6 +879,71 @@
       renderFavModal();
     }
 
+    function renderYtSearchResults() {
+      ytSearchResults.innerHTML = "";
+      if (!Array.isArray(ytSearchResultsList) || ytSearchResultsList.length === 0) {
+        ytSearchResults.innerHTML = `<div class="row-meta">該当するチャンネルが見つかりませんでした。</div>`;
+        return;
+      }
+
+      ytSearchResultsList.forEach(c => {
+        const already = isFavChannel(c.channelId, c.channelTitle);
+        const pinned = isPinnedChannel(c);
+        const row = document.createElement("div");
+        row.className = "row-card";
+        row.style.display = "flex";
+        row.style.alignItems = "center";
+        row.style.justifyContent = "space-between";
+        row.style.gap = "8px";
+        row.innerHTML = `
+          <div style="flex:1;min-width:0;">
+            <div class="row-title">${escapeText(c.channelTitle || c.channelId)}</div>
+            <div class="row-meta">${escapeText(c.description || c.channelId)}</div>
+          </div>
+          <div style="display:flex;gap:6px;flex-shrink:0;">
+            <button type="button" class="sub-btn add-btn" ${already ? "disabled" : ""}>${already ? "登録済" : "登録"}</button>
+            <button type="button" class="sub-btn pin-add-btn ${pinned ? "pinned" : ""}">${pinned ? "優先中" : (already ? "優先" : "登録＋優先")}</button>
+          </div>
+        `;
+
+        row.querySelector(".add-btn").onclick = async () => {
+          try {
+            const added = await postGas({ action: "channel_add", channel: { channelId: c.channelId, channelTitle: c.channelTitle } }, 20000);
+            if (!added.ok) throw new Error(added.message || "登録に失敗しました。");
+            favChannels = Array.isArray(added.channels) ? added.channels : [];
+            updateMetaAndBadges();
+            renderFavModal();
+            renderGrid();
+            showResult("ok", `「${c.channelTitle}」をお気に入りに追加しました`, "", 100);
+          } catch (err) {
+            showResult("err", "登録エラー", err && err.message ? err.message : String(err), 100);
+          }
+        };
+
+        row.querySelector(".pin-add-btn").onclick = async () => {
+          try {
+            if (pinned) {
+              await setPinnedChannel(null);
+              showResult("ok", "優先チャンネルを解除しました", "", 100);
+              return;
+            }
+            if (!already) {
+              const added = await postGas({ action: "channel_add", channel: { channelId: c.channelId, channelTitle: c.channelTitle } }, 20000);
+              if (!added.ok) throw new Error(added.message || "登録に失敗しました。");
+              favChannels = Array.isArray(added.channels) ? added.channels : [];
+            }
+            await setPinnedChannel({ channelId: c.channelId, channelTitle: c.channelTitle });
+            renderGrid();
+            showResult("ok", `「${c.channelTitle}」を登録して優先に設定しました`, "", 100);
+          } catch (err) {
+            showResult("err", "登録＋優先エラー", err && err.message ? err.message : String(err), 100);
+          }
+        };
+
+        ytSearchResults.appendChild(row);
+      });
+    }
+
     function renderFavModal() {
       favChannelList.innerHTML = "";
       if (pinnedChannel && (pinnedChannel.channelTitle || pinnedChannel.channelId)) {
@@ -870,8 +954,12 @@
         pinnedBarText.textContent = "";
       }
 
+      if (ytSearchSection.style.display !== "none") {
+        renderYtSearchResults();
+      }
+
       if (favChannels.length === 0) {
-        favChannelList.innerHTML = `<div class="row-meta">登録済みチャンネルはありません。動画カードの「☆」を押して追加できます。</div>`;
+        favChannelList.innerHTML = `<div class="row-meta">登録済みチャンネルはありません。上の検索欄からYouTube検索して追加できます。</div>`;
         return;
       }
 
@@ -884,7 +972,7 @@
         : favChannels;
 
       if (filtered.length === 0) {
-        favChannelList.innerHTML = `<div class="row-meta">「${escapeText(favSearchInput.value)}」に一致するチャンネルはありません。</div>`;
+        favChannelList.innerHTML = `<div class="row-meta">登録済みの中に「${escapeText(favSearchInput.value)}」はありません。「YouTubeで新規検索」を押して探せます。</div>`;
         return;
       }
 
@@ -929,6 +1017,31 @@
         favChannelList.appendChild(row);
       });
     }
+
+    ytChannelSearchBtn.addEventListener("click", async () => {
+      const q = String(favSearchInput.value || "").trim();
+      ytSearchSection.style.display = "block";
+      if (!q) {
+        ytSearchResults.innerHTML = `<div class="row-meta">検索したいチャンネル名を入力してください。</div>`;
+        return;
+      }
+      ytChannelSearchBtn.disabled = true;
+      ytChannelSearchBtn.textContent = "検索中...";
+      ytSearchResults.innerHTML = `<div class="row-meta">YouTubeを検索中...</div>`;
+      try {
+        const res = await fetch(`${GAS_URL}?view=search_channels&q=${encodeURIComponent(q)}`, { cache: "no-store" });
+        const raw = await res.text();
+        const json = JSON.parse(raw);
+        if (!res.ok || json.ok === false) throw new Error(json.message || `HTTP ${res.status}`);
+        ytSearchResultsList = Array.isArray(json.channels) ? json.channels : [];
+        renderYtSearchResults();
+      } catch (err) {
+        ytSearchResults.innerHTML = `<div class="row-meta">エラー: ${escapeText(err && err.message ? err.message : String(err))}</div>`;
+      } finally {
+        ytChannelSearchBtn.disabled = false;
+        ytChannelSearchBtn.textContent = "YouTubeで新規検索";
+      }
+    });
 
     function renderStockModal() {
       stockReviewList.innerHTML = "";
@@ -1004,6 +1117,9 @@
 
     favOpenBtn.addEventListener("click", () => {
       favSearchInput.value = "";
+      ytSearchResultsList = [];
+      ytSearchSection.style.display = "none";
+      ytSearchResults.innerHTML = "";
       renderFavModal();
       favModal.classList.add("open");
     });
